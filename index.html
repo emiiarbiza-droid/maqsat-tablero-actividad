@@ -31,7 +31,8 @@ html .ka{max-width:1280px}
 html .ka-tiles{grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
 html .ka-tiles .ka-card{padding:12px 14px;display:flex;flex-direction:column}
 html .ka-tiles .ka-card>.ka-muted{min-height:2.6em;line-height:1.3}
-html .ka-tiles .ka-num{font-size:24px;white-space:nowrap}
+html .ka-tiles .ka-num{font-size:clamp(17px,1.6vw,24px);white-space:nowrap}
+@media print{html .ka-tiles .ka-num{font-size:19px}}
 html .ka-tiles .ka-sub{line-height:1.35}
 @media (max-width:1050px){html .ka-tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
 .ka-brand{font-size:var(--cds-font-size-caption);letter-spacing:.06em;text-transform:uppercase;color:var(--color-fg-muted);margin:0 0 4px!important}
@@ -55,18 +56,14 @@ summary{cursor:pointer}
   .ka table{font-size:10px}
   .ka th,.ka td{padding:4px 5px}
 }
-/* Mientras se arma el PDF descargable: mismo aspecto que la versión impresa */
-html.ka-pdf{color-scheme:light;--color-bg:#fff;--color-panel:#f3f3f1;--color-fg:#111;--color-fg-muted:#555;--color-border-line:#d8d7d2;
+/* Copia oculta que se usa para armar el PDF (la pantalla no cambia): colores claros */
+.ka-pdf-host{position:fixed;left:-30000px;top:0;pointer-events:none;color-scheme:light;background:#fff;color:#111;
+  --color-bg:#fff;--color-panel:#f3f3f1;--color-fg:#111;--color-fg-muted:#555;--color-border-line:#d8d7d2;
   --color-ok:#1f7a48;--color-bad:#b3361f;--cds-text-secondary:#555;--cds-chart-grid:#e6e5e0;--cds-chart-muted:#9a988f;--cds-surface-popover:#fff}
-html.ka-pdf body{background:#fff;color:#111}
-html.ka-pdf .ka{width:1000px;max-width:none;gap:16px;background:#fff}
-html.ka-pdf .ka-bar{position:static}
-html.ka-pdf #ka-filtros input,html.ka-pdf #ka-filtros select{border:0;background:none;padding:0;appearance:none;color:#111}
-html.ka-pdf #ka-filtros .ka-f:has(.ka-presets),html.ka-pdf #ka-comb .ka-bar,html.ka-pdf #ka-reporte .ka-bar,html.ka-pdf .ka-tip{display:none!important}
-html.ka-pdf .ka-scroll{overflow:visible}
-html.ka-pdf .ka table{font-size:11px}
-html.ka-pdf .ka th,html.ka-pdf .ka td{padding:4px 5px}
-#ka-pdf-espera{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);color:#fff;font-size:16px}
+.ka-pdf-host .ka{max-width:none;gap:16px;background:#fff}
+.ka-pdf-host .ka-scroll{overflow:visible}
+.ka-pdf-host .ka-tip{display:none!important}
+#ka-pdf-aviso{position:fixed;right:16px;bottom:16px;z-index:50;background:var(--cds-surface-popover);color:var(--color-fg);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:10px 14px;font-size:var(--cds-font-size-caption)}
 #ka-login{max-width:340px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px;background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:28px}
 #ka-login h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:26px;margin:0 0 4px}
 #ka-login label{display:flex;flex-direction:column;gap:4px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
@@ -562,29 +559,37 @@ for (const b of document.querySelectorAll('[data-preset]')) b.addEventListener('
 for (const b of document.querySelectorAll('#ka-reset')) b.addEventListener('click', () => dash.resetParams());
 // PDF descargable: saca una imagen de cada bloque del tablero (en colores claros) y los acomoda en hojas A4 horizontales.
 window.kaScript = (src) => new Promise((ok, mal) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => mal(new Error(src)); document.head.appendChild(t); });
-window.kaPdf = async () => {
+window.kaPdf = async (avance) => {
   if (!window.jspdf) await window.kaScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
   if (!window.htmlToImage) await window.kaScript('https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js');
-  const raiz = document.documentElement, abiertos = [...document.querySelectorAll('details')].map((d) => d.open);
-  const espera = document.createElement('div'); espera.id = 'ka-pdf-espera'; espera.textContent = 'Armando el PDF…';
-  raiz.classList.add('ka-pdf'); window.dispatchEvent(new Event('beforeprint'));
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  // Se arma sobre una copia oculta del tablero: la pantalla no cambia mientras tanto.
+  const k = document.querySelector('.ka'), ancho = k.getBoundingClientRect().width, p = dash.params();
+  const host = document.createElement('div'); host.className = 'ka-pdf-host'; host.style.width = ancho + 'px';
+  const copia = k.cloneNode(true); host.appendChild(copia);
+  const f = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
+  const resumen = document.createElement('p'); resumen.className = 'ka-muted';
+  resumen.textContent = `Período: ${f(p.desde)} al ${f(p.hasta)} · Geocerca: ${p.geocerca || 'todas'} · Camión: ${p.camion || 'todos'} · Días: ${p.dias === 'habiles' ? 'lunes a viernes' : p.dias === 'finde' ? 'sábado y domingo' : 'todos'}`;
+  copia.querySelector('#ka-filtros').replaceWith(resumen);
+  for (const el of copia.querySelectorAll('.ka-tip, #ka-comb .ka-bar, #ka-reporte .ka-bar, [data-draw]')) if (el.matches('.ka-tip, .ka-bar')) el.remove(); else el.removeAttribute('data-draw');
+  for (const d of copia.querySelectorAll('details')) d.open = true;
+  document.body.appendChild(host);
   try {
     const pdf = new window.jspdf.jsPDF({orientation: 'landscape', unit: 'mm', format: 'a4'});
-    const M = 10, W = 277, H = 190, base = document.querySelector('.ka').getBoundingClientRect().width, esc = W / base, PR = 2;
+    const M = 10, W = 277, H = 190, esc = W / ancho, PR = 2;
     let y = M;
-    const bloques = [...document.querySelector('.ka').children].filter((el) => el.offsetHeight > 0 && !el.hidden);
-    for (const el of bloques) {
-      const c = await window.htmlToImage.toCanvas(el, {pixelRatio: PR, backgroundColor: '#ffffff', filter: (n) => !(n.classList && n.classList.contains('ka-tip'))});
+    const bloques = [...copia.children].filter((el) => el.offsetHeight > 0 && !el.hidden);
+    for (const [n, el] of bloques.entries()) {
+      if (avance) avance(n + 1, bloques.length);
+      await new Promise((r) => setTimeout(r, 0));
+      const c = await window.htmlToImage.toCanvas(el, {pixelRatio: PR, backgroundColor: '#ffffff'});
       const w = el.getBoundingClientRect().width * esc, h = el.getBoundingClientRect().height * esc;
       // Si entra en una hoja va entero; si es hasta 60% más alto se achica para que entre; si no, se corta.
-      const f = h <= H ? 1 : h <= 1.6 * H ? H / h : 0;
-      if (f) {
-        const w2 = w * f, h2 = h * f;
+      const fit = h <= H ? 1 : h <= 1.6 * H ? H / h : 0;
+      if (fit) {
+        const w2 = w * fit, h2 = h * fit;
         if (y > M && y + h2 > M + H) { pdf.addPage(); y = M; }
         pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', M + (W - w2) / 2, y, w2, h2); y += h2 + 4;
       } else {
-        // Bloque más alto que una hoja (tabla, mapa de calor): se corta en partes de una hoja.
         const porHoja = Math.floor(H / esc * PR);
         for (let sy = 0; sy < c.height; sy += porHoja) {
           if (y > M) { pdf.addPage(); y = M; }
@@ -595,17 +600,16 @@ window.kaPdf = async () => {
         }
       }
     }
-    const p = dash.params();
     pdf.save(`actividad-flota_${p.desde}_a_${p.hasta}${p.geocerca ? '_' + p.geocerca.replace(/\W+/g, '-') : ''}${p.camion ? '_' + p.camion : ''}.pdf`);
-  } finally {
-    raiz.classList.remove('ka-pdf'); document.querySelectorAll('details').forEach((d, i) => { d.open = abiertos[i]; });
-    window.dispatchEvent(new Event('afterprint'));
-  }
+  } finally { host.remove(); }
 };
 document.getElementById('ka-pdf').addEventListener('click', async (ev) => {
-  const b = ev.currentTarget, txt = b.textContent; b.disabled = true; b.textContent = 'Generando…';
-  try { await window.kaPdf(); } catch (e) { console.error(e); alert('No se pudo generar el PDF. Probá de nuevo o usá Imprimir.'); }
-  finally { b.disabled = false; b.textContent = txt; }
+  const b = ev.currentTarget, txt = b.textContent, aviso = document.createElement('div');
+  aviso.id = 'ka-pdf-aviso'; aviso.setAttribute('role', 'status'); aviso.textContent = 'Armando el PDF…'; document.body.appendChild(aviso);
+  b.disabled = true; b.textContent = 'Generando…';
+  try { await window.kaPdf((i, n) => { aviso.textContent = `Armando el PDF… ${Math.round(i / n * 100)}%`; }); }
+  catch (e) { console.error(e); alert('No se pudo generar el PDF. Probá de nuevo o usá Imprimir.'); }
+  finally { aviso.remove(); b.disabled = false; b.textContent = txt; }
 });
 document.getElementById('ka-print').addEventListener('click', () => window.print());
 // Excel con lo que se ve (mismos filtros). La librería se carga solo al pedir la descarga.
