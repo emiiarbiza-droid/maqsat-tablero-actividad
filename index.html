@@ -730,6 +730,7 @@ dash.draw('dia-chart', (el) => {
     .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('x2', W - mL - mR).style('stroke', 'var(--cds-chart-grid)'); });
   const every = Math.max(1, Math.ceil(days.length / Math.max(2, Math.floor((W - mL) / 46))));
   const ticks = days.length <= 10 ? days : days.filter((d) => window.kaDia(d) === 1).filter((d, i) => i % Math.ceil(every / 7) === 0);
+  if (days.length > 10 && window.kaDia(days[0]) !== 1 && !(ticks.length && window.kaSpan(days[0], ticks[0]) <= 3)) ticks.unshift(days[0]);
   svg.append('g').attr('transform', `translate(0,${H - mB})`).call(d3.axisBottom(x).tickValues(ticks).tickFormat((d) => (days.length <= 10 ? window.kaDow[window.kaDia(d)] + ' ' : '') + window.kaFmt(d)).tickSize(0).tickPadding(8)).call((g) => g.select('.domain').remove());
   const g = svg.append('g');
   for (const f of days) {
@@ -760,7 +761,7 @@ dash.draw('heat', (el) => {
   days.forEach((f, j) => {
     const w = window.kaDia(f);
     if (w === 0 || w === 6) svg.append('rect').attr('x', mL + cw * j).attr('y', top - 2).attr('width', cw).attr('height', H - top).style('fill', 'var(--color-panel)');
-    if (days.length <= 14 || w === 1) svg.append('text').attr('x', mL + cw * j + 1).attr('y', 14).text((days.length <= 14 ? window.kaDow[w] + ' ' : '') + window.kaFmt(f));
+    if (days.length <= 14 || w === 1 || (j === 0 && !days.slice(1, 3).some((d) => window.kaDia(d) === 1))) svg.append('text').attr('x', mL + cw * j + 1).attr('y', 14).text((days.length <= 14 ? window.kaDow[w] + ' ' : '') + window.kaFmt(f));
   });
   const tip = window.kaTip(el);
   cams.forEach((c, i) => {
