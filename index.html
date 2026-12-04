@@ -70,6 +70,14 @@ html .ka-tiles .ka-ico{color:var(--ka-red);margin-top:1px}
 html .ka-tiles .ka-num{font-family:var(--ka-font);font-weight:700;font-size:clamp(18px,1.65vw,25px);white-space:nowrap;margin-top:2px}
 html .ka-tiles .ka-sub{line-height:1.35;font-size:12px}
 .ka-spark{height:26px;margin-top:6px}
+html .ka-tiles .ka-card{position:relative}
+html .ka-tiles .ka-card>.ka-muted{padding-right:18px}
+.ka-q{position:absolute;top:9px;right:9px;width:20px;height:20px;border-radius:50%;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg-muted);font:700 12px/1 var(--ka-font);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.ka-q:hover,.ka-q[aria-expanded="true"]{color:#fff;background:var(--ka-red);border-color:var(--ka-red)}
+.ka-pop{position:absolute;top:36px;right:8px;z-index:6;width:250px;background:var(--cds-surface-popover);color:var(--color-fg);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.45;font-weight:400}
+.ka-pop b{font-weight:600}
+html .ka-tiles .ka-card:nth-child(-n+2) .ka-pop{right:auto;left:8px}
+@media print{.ka-q,.ka-pop{display:none!important}}
 .ka-spark svg{display:block}
 @media (max-width:1100px){html .ka-tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
 /* Pestañas */
@@ -124,7 +132,7 @@ html .ka thead th{border-bottom:2px solid var(--color-border-line)}
   --ka-accent-line:#2f6fdb;--ka-accent-soft:rgba(47,111,219,.14);--ka-shadow:none}
 html .ka-pdf-host .ka{max-width:none}
 .ka-pdf-host .ka-scroll{overflow:visible}
-.ka-pdf-host .ka-tip{display:none!important}
+.ka-pdf-host .ka-tip,.ka-pdf-host .ka-q,.ka-pdf-host .ka-pop{display:none!important}
 .ka-pdf-filtros{margin:0;font-size:13px;color:var(--color-fg-muted)}
 #ka-pdf-aviso{position:fixed;right:16px;bottom:16px;z-index:50;background:var(--cds-surface-popover);color:var(--color-fg);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:10px 14px;font-size:var(--cds-font-size-caption)}
 /* ===== Pantalla de contraseña ===== */
@@ -319,13 +327,13 @@ window.dash = (() => {
 <p class="ka-lead" id="ka-resumen" data-draw="lead">—</p>
 
 <section id="ka-kpis" class="ka-tiles">
-  <div class="ka-card"><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20 9.5 4M19 20 14.5 4M12 6v2.5M12 11v2.5M12 16v2.5"/></svg>Kilómetros</div><div class="ka-num" data-draw="t-km">—</div><div class="ka-spark" data-draw="sp-km" aria-hidden="true"></div><div class="ka-sub" data-draw="d-km"></div></div>
-  <div class="ka-card"><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 13l3.5-3M9.5 3.5h5"/></svg>Horas de motor</div><div class="ka-num" data-draw="t-motor">—</div><div class="ka-spark" data-draw="sp-motor" aria-hidden="true"></div><div class="ka-sub" data-draw="d-motor"></div></div>
-  <div class="ka-card"><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5.5 8 4.5 8 8.5s-8 3-8 8.5M16 3.5c0 5.5-8 4.5-8 8.5s8 3 8 8.5"/></svg>Ralentí (encendido y quieto)</div><div class="ka-num" data-draw="t-ral">—</div><div class="ka-spark" data-draw="sp-ral" aria-hidden="true"></div><div class="ka-sub" data-draw="d-ral"></div></div>
-  <div class="ka-card"><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/></svg>Encendido sin moverse 10+ min</div><div class="ka-num" data-draw="t-rl">—</div><div class="ka-spark" data-draw="sp-rl" aria-hidden="true"></div><div class="ka-sub" data-draw="d-rl"></div></div>
-  <div class="ka-card"><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.8-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.2 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg>Parado fuera de geocerca</div><div class="ka-num" data-draw="t-par">—</div><div class="ka-spark" data-draw="sp-par" aria-hidden="true"></div><div class="ka-sub" data-draw="d-par"></div></div>
-  <div class="ka-card"><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5s6 6.3 6 10.7a6 6 0 0 1-12 0c0-4.4 6-10.7 6-10.7z"/></svg>Combustible total (ESTIMADO)</div><div class="ka-num" data-draw="t-lit">—</div><div class="ka-spark" data-draw="sp-lit" aria-hidden="true"></div><div class="ka-sub" data-draw="d-lit"></div></div>
-  <div class="ka-card"><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5a8 8 0 1 1 16 0M12 16.5l4-5"/></svg>Rendimiento (ESTIMADO)</div><div class="ka-num" data-draw="t-kml">—</div><div class="ka-spark" data-draw="sp-kml" aria-hidden="true"></div><div class="ka-sub" data-draw="d-kml"></div></div>
+  <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Kilómetros recorridos por los camiones filtrados en el período, según el GPS.</b> Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20 9.5 4M19 20 14.5 4M12 6v2.5M12 11v2.5M12 16v2.5"/></svg>Kilómetros</div><div class="ka-num" data-draw="t-km">—</div><div class="ka-spark" data-draw="sp-km" aria-hidden="true"></div><div class="ka-sub" data-draw="d-km"></div></div>
+  <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Tiempo total con el motor encendido, tanto andando como quieto.</b> Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 13l3.5-3M9.5 3.5h5"/></svg>Horas de motor</div><div class="ka-num" data-draw="t-motor">—</div><div class="ka-spark" data-draw="sp-motor" aria-hidden="true"></div><div class="ka-sub" data-draw="d-motor"></div></div>
+  <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Tiempo con el motor encendido y el camión detenido, sumando todas las detenciones: cortas (semáforos, maniobras) y largas.</b> El % es qué parte de las horas de motor fue ralentí. Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5.5 8 4.5 8 8.5s-8 3-8 8.5M16 3.5c0 5.5-8 4.5-8 8.5s8 3 8 8.5"/></svg>Ralentí (encendido y quieto)</div><div class="ka-num" data-draw="t-ral">—</div><div class="ka-spark" data-draw="sp-ral" aria-hidden="true"></div><div class="ka-sub" data-draw="d-ral"></div></div>
+  <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Solo los tramos de 10 minutos o más seguidos con el motor encendido y sin moverse (menos de 0,5 km).</b> Es una parte del ralentí: las esperas largas que se podrían hacer con el motor apagado. Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/></svg>Encendido sin moverse 10+ min</div><div class="ka-num" data-draw="t-rl">—</div><div class="ka-spark" data-draw="sp-rl" aria-hidden="true"></div><div class="ka-sub" data-draw="d-rl"></div></div>
+  <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Tiempo detenido 10 minutos o más en lugares que no son una geocerca (casas, talleres, banquinas), con el motor prendido o apagado.</b> Incluye noches y fines de semana, por eso suele dar alto. Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.8-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.2 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg>Parado fuera de geocerca</div><div class="ka-num" data-draw="t-par">—</div><div class="ka-spark" data-draw="sp-par" aria-hidden="true"></div><div class="ka-sub" data-draw="d-par"></div></div>
+  <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Estimación, no medición: los camiones no tienen sensor de combustible.</b> Se calcula como kilómetros ÷ rendimiento supuesto + horas de ralentí × litros por hora. Los supuestos se cambian en la pestaña Combustible. Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5s6 6.3 6 10.7a6 6 0 0 1-12 0c0-4.4 6-10.7 6-10.7z"/></svg>Combustible total (ESTIMADO)</div><div class="ka-num" data-draw="t-lit">—</div><div class="ka-spark" data-draw="sp-lit" aria-hidden="true"></div><div class="ka-sub" data-draw="d-lit"></div></div>
+  <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Kilómetros recorridos ÷ litros estimados.</b> Como el rendimiento andando es un supuesto igual para todos, solo cambia según el tiempo en ralentí. Con las cargas reales de gasoil se puede calcular el rendimiento real.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5a8 8 0 1 1 16 0M12 16.5l4-5"/></svg>Rendimiento (ESTIMADO)</div><div class="ka-num" data-draw="t-kml">—</div><div class="ka-spark" data-draw="sp-kml" aria-hidden="true"></div><div class="ka-sub" data-draw="d-kml"></div></div>
 </section>
 
 <nav class="ka-tabs" role="tablist" aria-label="Secciones">
@@ -766,8 +774,10 @@ const delta = (name, field, bueno, extra) => dash.draw(name, (el) => {
   if (a && b && b[field]) {
     const ch = Math.round((a[field] - b[field]) / b[field] * 100);
     const cls = !bueno || ch === 0 ? '' : ((ch < 0) === (bueno === 'baja') ? 'ka-good' : 'ka-bad');
-    parts.push(document.createTextNode(parts.length ? ' · ' : ''), window.kaMark('resumen', field, 'periodo=anterior', (ch > 0 ? '+' : '') + ch + '%', cls), document.createTextNode(' vs ' + b.dias + ' días anteriores'));
-  } else if (!parts.length) parts.push(document.createTextNode(a ? 'sin período anterior' : ''));
+    parts.push(document.createTextNode(parts.length ? ' · ' : ''), window.kaMark('resumen', field, 'periodo=anterior', (ch > 0 ? '+' : '') + ch + '%', cls), document.createTextNode(' vs ' + (b.dias === 1 ? 'el día anterior' : 'los ' + b.dias + ' días anteriores')));
+  } else if (a && b) {
+    parts.push(document.createTextNode((parts.length ? ' · ' : '') + (b.dias === 1 ? 'el día anterior: 0' : 'los ' + b.dias + ' días anteriores: 0')));
+  } else if (!parts.length) parts.push(document.createTextNode(a ? 'sin datos anteriores para comparar' : ''));
   el.replaceChildren(...parts);
 });
 delta('d-km', 'km', null);
@@ -796,6 +806,13 @@ dash.draw('lead', (el) => {
 
 dash.draw('geo-nombre', (el) => { el.textContent = dash.params().geocerca || '—'; });
 dash.draw('actualizado', (el) => { const r = dash.data('diario'); el.textContent = r.status === 'ok' && r.data.length ? 'datos al ' + window.kaFmt(d3.max(r.data, (d) => d.fecha)) + '/' + d3.max(r.data, (d) => d.fecha).slice(0, 4) + '.' : ''; });
+// "?" de los indicadores: abre y cierra la explicación; se cierra al tocar afuera o con Esc.
+document.addEventListener('click', (ev) => {
+  const q = ev.target.closest('.ka-q');
+  for (const b of document.querySelectorAll('.ka-q[aria-expanded="true"]')) if (b !== q) { b.setAttribute('aria-expanded', 'false'); b.nextElementSibling.hidden = true; }
+  if (q) { const abierto = q.getAttribute('aria-expanded') === 'true'; q.setAttribute('aria-expanded', String(!abierto)); q.nextElementSibling.hidden = abierto; }
+});
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') for (const b of document.querySelectorAll('.ka-q[aria-expanded="true"]')) { b.setAttribute('aria-expanded', 'false'); b.nextElementSibling.hidden = true; } });
 // Mini tendencia diaria debajo de cada indicador
 const spark = (name, field) => dash.draw(name, (el) => {
   const r = dash.data('por_dia'); el.replaceChildren();
