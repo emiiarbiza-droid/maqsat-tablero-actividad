@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="es-UY">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqsat · Tablero de actividad</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<style>
+:root{
+  color-scheme:light dark;
+  --color-bg:#ffffff;--color-panel:#f5f5f3;--color-fg:#1f1f1e;--color-fg-muted:#6b6a66;--color-border-line:#e2e1dc;
+  --color-ok:#2e8b57;--color-bad:#c4412b;--color-warn:#d18b1f;
+  --cds-text-secondary:#6b6a66;--cds-surface-popover:#ffffff;--cds-border:#dcdbd6;--cds-shadow-popover:0 4px 16px rgba(0,0,0,.12);
+  --cds-chart-grid:#ecebe7;--cds-chart-status-critical:#c4412b;--cds-chart-muted:#a9a7a0;
+  --cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-xl:28px;
+  --cds-pad-sm:8px;--cds-pad-md:12px;--cds-pad-lg:16px;--cds-radius:8px;
+  --cds-font-size-title:28px;--cds-font-size-heading:18px;--cds-font-size-body:15px;--cds-font-size-caption:13px;--cds-font-weight-medium:600;
+  --font-anthropic-serif:Georgia,'Times New Roman',serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --color-bg:#1c1c1b;--color-panel:#262625;--color-fg:#ecebe7;--color-fg-muted:#a3a29c;--color-border-line:#3a3a38;
+  --color-ok:#5cc28a;--color-bad:#ef6f5a;--color-warn:#e8a840;
+  --cds-text-secondary:#a3a29c;--cds-surface-popover:#2c2c2b;--cds-border:#444442;--cds-shadow-popover:0 4px 16px rgba(0,0,0,.5);
+  --cds-chart-grid:#333331;--cds-chart-muted:#6f6e69;
+}}
+html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font:var(--cds-font-size-body)/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+body{padding:24px 20px 60px}
+.ka{margin:0 auto}
+.ka-brand{font-size:var(--cds-font-size-caption);letter-spacing:.06em;text-transform:uppercase;color:var(--color-fg-muted);margin:0 0 4px!important}
+.dash-select{font:inherit;font-size:var(--cds-font-size-body);color:var(--color-fg);background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:5px 8px;max-width:260px}
+a{color:inherit}
+summary{cursor:pointer}
+.ka-locked .ka{display:none}
+#ka-login{max-width:340px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px;background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:28px}
+#ka-login h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:26px;margin:0 0 4px}
+#ka-login label{display:flex;flex-direction:column;gap:4px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+#ka-login input{font:inherit;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:8px 10px}
+#ka-login button{font:inherit;font-weight:600;color:#fff;background:#2f6fdb;border:0;border-radius:var(--cds-radius);padding:9px;cursor:pointer}
+#ka-login button:disabled{opacity:.6;cursor:default}
+.ka-login-msg{margin:0;min-height:1.2em;font-size:var(--cds-font-size-caption);color:var(--color-bad)}
+</style>
+<script>
+// Motor mínimo del tablero: parámetros (en la URL), datos CSV, cálculos y dibujos.
+window.dash = (() => {
+  const colors = ['#2f6fdb', '#e8833a', '#2e9e6a', '#8a63d2'];
+  const defaults = {desde: '2026-11-03', hasta: '2026-12-02', geocerca: '', camion: '', dias: '', umbral: 24, kml: 2.5, lph: 2.5};
+  const numeric = ['umbral', 'kml', 'lph'];
+  const datasets = {diario: 'datos/diario.enc', geocercas_camion: 'datos/geocercas_camion.enc', estado_equipos: 'datos/estado_equipos.enc'};
+  // Datos cifrados: sal(16) + iv(16) + AES-256-CBC, clave PBKDF2-SHA256 250.000 iteraciones (ver herramientas/cifrar.ps1).
+  const descifrar = async (buf, clave) => {
+    const b = new Uint8Array(buf), sal = b.slice(0, 16), iv = b.slice(16, 32);
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: sal, iterations: 250000, hash: 'SHA-256'}, base, {name: 'AES-CBC', length: 256}, false, ['decrypt']);
+    const txt = new TextDecoder('utf-8', {fatal: true}).decode(await crypto.subtle.decrypt({name: 'AES-CBC', iv}, key, b.slice(32)));
+    if (!/^[a-z_]+(,[a-z_]+)+\r?\n/.test(txt)) throw new Error('clave');
+    return txt;
+  };
+  const fromHash = () => {
+    const q = new URLSearchParams(location.hash.slice(1)), o = {};
+    for (const k of Object.keys(defaults)) if (q.has(k)) o[k] = numeric.includes(k) ? Number(q.get(k)) : q.get(k);
+    return o;
+  };
+  let params = {...defaults, ...fromHash()}, ready = false;
+  const store = {}, calcs = [], draws = new Map(), listeners = [];
+  const writeHash = () => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (String(v) !== String(defaults[k])) q.set(k, v);
+    history.replaceState(null, '', q.toString() ? '#' + q : location.pathname + location.search);
+  };
+  const runDraw = (name) => {
+    const fn = draws.get(name); if (!fn) return;
+    for (const el of document.querySelectorAll(`[data-draw="${name}"]`)) { try { fn(el); } catch (e) { console.error(name, e); } }
+  };
+  const refresh = () => {
+    if (!ready) return;
+    for (const c of calcs) {
+      const inp = c.inputs.map((i) => store[i]);
+      if (inp.some((x) => !x || x.status !== 'ok')) { store[c.name] = {status: inp.some((x) => x && x.status === 'error') ? 'error' : 'loading'}; continue; }
+      try { store[c.name] = {status: 'ok', data: c.fn(...inp.map((x) => x.data))}; } catch (e) { console.error(c.name, e); store[c.name] = {status: 'error'}; }
+    }
+    for (const name of draws.keys()) runDraw(name);
+    for (const cb of listeners) { try { cb(); } catch (e) { console.error(e); } }
+  };
+  const api = {
+    colors,
+    params: () => ({...params}),
+    setParams(o) { params = {...params, ...o}; writeHash(); refresh(); },
+    resetParams() { params = {...defaults}; writeHash(); refresh(); },
+    data: (id) => store[id] || {status: 'loading'},
+    calc(name, def) { calcs.push({name, ...def}); refresh(); },
+    draw(name, fn) { if (fn) draws.set(name, fn); if (ready) runDraw(name); },
+    onData(cb) { listeners.push(cb); }
+  };
+  let crudos = null;
+  const abrir = async (clave) => {
+    crudos = crudos || await Promise.all(Object.entries(datasets).map(([id, url]) => fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then((b) => [id, b])));
+    const textos = await Promise.all(crudos.map(([id, b]) => descifrar(b, clave).then((t) => [id, t])));
+    for (const [id, t] of textos) store[id] = {status: 'ok', data: d3.csvParse(t)};
+    sessionStorage.setItem('tablero-clave', clave);
+    document.getElementById('ka-login').remove();
+    document.documentElement.classList.remove('ka-locked');
+    ready = true; refresh();
+  };
+  const load = () => {
+    const box = document.createElement('form');
+    box.id = 'ka-login';
+    box.innerHTML = '<p class="ka-brand">Maqsat · Rastreo satelital</p><h1>Tablero de actividad</h1><label>Contraseña<input type="password" autocomplete="current-password" required autofocus></label><button type="submit">Entrar</button><p class="ka-login-msg" role="alert"></p>';
+    document.body.prepend(box);
+    const inp = box.querySelector('input'), msg = box.querySelector('.ka-login-msg'), btn = box.querySelector('button');
+    box.addEventListener('submit', async (ev) => {
+      ev.preventDefault(); btn.disabled = true; msg.textContent = 'Abriendo…';
+      try { await abrir(inp.value); } catch (e) { msg.textContent = /clave|OperationError|decode|encoded/i.test(e.name + e.message) ? 'Contraseña incorrecta.' : 'No se pudieron cargar los datos.'; btn.disabled = false; inp.select(); }
+    });
+    const guardada = sessionStorage.getItem('tablero-clave');
+    if (guardada) abrir(guardada).catch(() => { sessionStorage.removeItem('tablero-clave'); msg.textContent = ''; });
+  };
+  document.documentElement.classList.add('ka-locked');
+  document.addEventListener('DOMContentLoaded', load);
+  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(refresh, 150); });
+  window.addEventListener('hashchange', () => { params = {...defaults, ...fromHash()}; refresh(); });
+  return api;
+})();
+</script>
+</head>
+<body>
+<style>
+.ka{display:flex;flex-direction:column;gap:var(--cds-gap-xl);max-width:1100px}
+.ka h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.ka h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs)}
+.ka p{line-height:1.55;margin:0}
+.ka-muted{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.ka-help{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0 0 var(--cds-gap-sm)!important}
+.ka-help b{color:var(--color-fg)}
+.ka-bar{position:sticky;top:0;z-index:3;background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-md);display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);align-items:flex-end}
+.ka-f{display:flex;flex-direction:column;gap:4px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ka-f input{font:inherit;font-size:var(--cds-font-size-body);color:var(--color-fg);background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:5px 8px}
+.ka-presets{display:flex;flex-wrap:wrap;gap:6px}
+.ka-btn{font:inherit;font-size:var(--cds-font-size-caption);color:var(--color-fg);background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:999px;padding:5px 11px;cursor:pointer}
+.ka-btn:hover{border-color:var(--color-fg-muted)}
+.ka-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--cds-gap-md)}
+.ka-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.ka-num{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin-top:var(--cds-gap-xs)}
+.ka-sub{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:var(--cds-gap-xs)}
+.ka-good{color:var(--color-ok)}.ka-bad{color:var(--color-bad)}
+.ka-lead{border-left:3px solid var(--ka-c0);padding:var(--cds-pad-sm) var(--cds-pad-md);background:var(--color-panel);border-radius:0 var(--cds-radius) var(--cds-radius) 0}
+.ka-warn{border-left:3px solid var(--color-warn);padding:var(--cds-pad-sm) var(--cds-pad-md);background:var(--color-panel);border-radius:0 var(--cds-radius) var(--cds-radius) 0;font-size:var(--cds-font-size-caption)}
+.ka-chart{position:relative;width:100%;min-height:140px}
+.ka-chart svg{display:block}
+.ka-chart text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption)}
+.ka-scroll{overflow-x:auto}
+.ka-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:var(--cds-pad-sm);font-size:var(--cds-font-size-caption);max-width:280px;z-index:4;white-space:pre-line}
+.ka-legend{display:flex;gap:var(--cds-gap-md);flex-wrap:wrap;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-bottom:var(--cds-gap-xs)}
+.ka-sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.ka-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:var(--cds-gap-xl)}
+.ka table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.ka th,.ka td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.ka th{color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium);cursor:pointer}
+.ka td.n,.ka th.n{text-align:right}
+.ka tbody tr{cursor:pointer}
+.ka tbody tr:hover{background:var(--color-panel)}
+.ka td.obs{color:var(--color-bad);white-space:normal}
+.ka-pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--cds-font-size-caption)}
+.ka-pill.ok{background:color-mix(in srgb,var(--color-ok) 18%,transparent);color:var(--color-ok)}
+.ka-pill.bad{background:color-mix(in srgb,var(--color-bad) 18%,transparent);color:var(--color-bad)}
+@media print{.ka-bar{position:static}.ka-presets,.ka-btn{display:none}}
+</style>
+
+<div class="ka" data-read lang="es-UY">
+
+<header id="ka-top">
+  <p class="ka-brand">Maqsat · Rastreo satelital</p>
+  <h1>Flota Kralys · Control de flota</h1>
+  <p class="ka-muted">Datos de la plataforma Maqsat (GPS Teltonika) del grupo Kralys, 29 camiones. Historial día por día desde que empezaron a reportar los equipos. Elegí fechas, una geocerca o un camión y todo el tablero se recalcula. <span data-draw="actualizado"></span></p>
+</header>
+
+<section id="ka-filtros" class="ka-bar" aria-label="Filtros">
+  <label class="ka-f">Desde<input type="date" data-draw="f-desde" aria-label="Desde"></label>
+  <label class="ka-f">Hasta<input type="date" data-draw="f-hasta" aria-label="Hasta"></label>
+  <label class="ka-f">Geocerca<select class="dash-select" data-draw="f-geocerca" aria-label="Geocerca" data-source="geocercas_camion"></select></label>
+  <label class="ka-f">Camión<select class="dash-select" data-draw="f-camion" aria-label="Camión" data-source="diario"></select></label>
+  <label class="ka-f">Días<select class="dash-select" id="ka-dias" aria-label="Días"><option value="">Todos los días</option><option value="habiles">Lunes a viernes</option><option value="finde">Sábado y domingo</option></select></label>
+  <div class="ka-f">Período rápido
+    <div class="ka-presets">
+      <button type="button" class="ka-btn" data-preset="7">Últimos 7 días</button>
+      <button type="button" class="ka-btn" data-preset="28">Últimas 4 semanas</button>
+      <button type="button" class="ka-btn" data-preset="mes">Este mes</button>
+      <button type="button" class="ka-btn" data-preset="mesant">Mes anterior</button>
+      <button type="button" class="ka-btn" data-preset="todo">Todo</button>
+      <button type="button" class="ka-btn" id="ka-reset">Limpiar filtros</button>
+    </div>
+  </div>
+</section>
+
+<p class="ka-lead" id="ka-resumen" data-draw="lead">—</p>
+
+<section id="ka-kpis" class="ka-tiles">
+  <div class="ka-card"><div class="ka-muted">Kilómetros</div><div class="ka-num" data-draw="t-km">—</div><div class="ka-sub" data-draw="d-km"></div></div>
+  <div class="ka-card"><div class="ka-muted">Horas de motor</div><div class="ka-num" data-draw="t-motor">—</div><div class="ka-sub" data-draw="d-motor"></div></div>
+  <div class="ka-card"><div class="ka-muted">Ralentí (encendido y quieto)</div><div class="ka-num" data-draw="t-ral">—</div><div class="ka-sub" data-draw="d-ral"></div></div>
+  <div class="ka-card"><div class="ka-muted">Encendido sin moverse 10+ min</div><div class="ka-num" data-draw="t-rl">—</div><div class="ka-sub" data-draw="d-rl"></div></div>
+  <div class="ka-card"><div class="ka-muted">Parado fuera de geocerca</div><div class="ka-num" data-draw="t-par">—</div><div class="ka-sub" data-draw="d-par"></div></div>
+  <div class="ka-card"><div class="ka-muted">Combustible total (ESTIMADO)</div><div class="ka-num" data-draw="t-lit">—</div><div class="ka-sub" data-draw="d-lit"></div></div>
+  <div class="ka-card"><div class="ka-muted">Rendimiento (ESTIMADO)</div><div class="ka-num" data-draw="t-kml">—</div><div class="ka-sub" data-draw="d-kml"></div></div>
+</section>
+
+<section id="ka-diario">
+  <h2>Actividad día por día</h2>
+  <p class="ka-help"><b>Cómo leerlo:</b> cada barra es un día; la altura son las horas de motor de los camiones filtrados. <b>Azul</b> = en movimiento, <b>naranja</b> = ralentí. Pasá el mouse para ver km y camiones activos.</p>
+  <div class="ka-legend"><span><i class="ka-sw" data-draw="sw0"></i>En movimiento</span><span><i class="ka-sw" data-draw="sw1"></i>Ralentí</span></div>
+  <div class="ka-chart" id="ka-dia-chart" data-source="por_dia" data-draw="dia-chart"></div>
+</section>
+
+<section id="ka-mapa-calor">
+  <h2>Qué días trabajó cada camión</h2>
+  <p class="ka-help"><b>Cómo leerlo:</b> cada casillero son las horas de motor de ese camión ese día; más oscuro = más horas, vacío = no encendió. Las columnas sombreadas son fines de semana. Tocá un camión para filtrarlo.</p>
+  <div class="ka-chart ka-scroll" id="ka-heat" data-source="diario geocercas_camion" data-draw="heat"></div>
+</section>
+
+<section class="ka-two">
+  <div id="ka-km">
+    <h2>Kilómetros por camión</h2>
+    <p class="ka-help">Color por frente. Tocá una barra para ver solo ese camión.</p>
+    <div class="ka-legend" data-draw="leg-fr"></div>
+    <div class="ka-chart" id="ka-km-chart" data-source="por_camion" data-draw="km-chart"></div>
+  </div>
+  <div id="ka-ralenti">
+    <h2>% del motor en ralentí</h2>
+    <p class="ka-help">Solo camiones con 5 h de motor o más. En rojo, 35% o más.</p>
+    <div class="ka-chart" id="ka-ral-chart" data-source="por_camion" data-draw="ral-chart"></div>
+  </div>
+</section>
+
+<section class="ka-two">
+  <div id="ka-rl">
+    <h2>Encendido sin moverse 10 min o más</h2>
+    <p class="ka-help">Esperas con el motor prendido que podrían hacerse apagado. Horas por camión.</p>
+    <div class="ka-chart" id="ka-rl-chart" data-source="por_camion" data-draw="rl-chart"></div>
+  </div>
+  <div id="ka-paradas">
+    <h2>Parado fuera de geocerca</h2>
+    <p class="ka-help">Horas detenido 10 min o más en lugares sin geocerca (talleres, casas, puntos sin identificar).</p>
+    <div class="ka-chart" id="ka-par-chart" data-source="por_camion" data-draw="par-chart"></div>
+  </div>
+</section>
+
+<section id="ka-comb">
+  <h2>Combustible estimado por camión</h2>
+  <p class="ka-warn">Los camiones no tienen sensor de combustible: estos litros son una <b>estimación</b> con los supuestos de abajo, no una medición. Como el consumo andando es un supuesto igual para todos, las diferencias de rendimiento entre camiones vienen del tiempo en ralentí. Con las cargas reales de gasoil de cada camión se puede calcular el rendimiento real.</p>
+  <div class="ka-bar" style="position:static;margin:var(--cds-gap-sm) 0">
+    <label class="ka-f">Rendimiento andando (km por litro)<input type="number" min="0.5" max="20" step="0.1" data-draw="f-kml" aria-label="Kilómetros por litro"></label>
+    <label class="ka-f">Consumo en ralentí (litros por hora)<input type="number" min="0.5" max="10" step="0.1" data-draw="f-lph" aria-label="Litros por hora en ralentí"></label>
+  </div>
+  <div class="ka-legend"><span><i class="ka-sw" data-draw="sw0"></i>Andando</span><span><i class="ka-sw" data-draw="sw1"></i>Ralentí</span></div>
+  <div class="ka-chart" id="ka-comb-chart" data-draw="comb-chart"></div>
+</section>
+
+<section id="ka-geo">
+  <h2>Tiempo dentro de cada geocerca</h2>
+  <p class="ka-help">Horas sumadas de los camiones filtrados dentro de cada geocerca (incluye noches). Responde a fechas, días y camión. <b>Tocá una geocerca</b> para filtrar todo el tablero a los camiones que pasaron por ella.</p>
+  <div class="ka-chart" id="ka-geo-chart" data-source="geocercas" data-draw="geo-chart"></div>
+</section>
+
+<section id="ka-en-geo" hidden>
+  <h2>Camiones que estuvieron en <span data-draw="geo-nombre">—</span></h2>
+  <p class="ka-help">Horas que cada camión pasó dentro de la geocerca en el período. El resto del tablero muestra la actividad completa de estos camiones (no solo lo que hicieron adentro).</p>
+  <div class="ka-chart" id="ka-en-geo-chart" data-source="en_geocerca" data-draw="en-geo-chart"></div>
+</section>
+
+<section id="ka-tabla">
+  <h2>Detalle por camión</h2>
+  <p class="ka-help">Tocá un encabezado para ordenar y una fila para filtrar ese camión. "Días hábiles sin moverse" cuenta lunes a viernes con menos de 1 km.</p>
+  <div class="ka-scroll">
+  <table id="ka-cam-tabla" data-source="por_camion" data-row-key="camion">
+    <thead><tr><th data-field="camion" data-sort="camion">Camión</th><th data-field="frente" data-sort="frente">Frente</th><th class="n" data-field="km" data-sort="km">Km</th><th class="n" data-field="horas_motor" data-sort="horas_motor">H motor</th><th class="n" data-field="pct_ralenti" data-sort="pct_ralenti">% ralentí</th><th class="n" data-field="horas_ralenti_largo" data-sort="horas_ralenti_largo">Encendido quieto 10+ min</th><th class="n" data-field="horas_paradas_fuera" data-sort="horas_paradas_fuera">H fuera de geocerca</th><th class="n" data-field="dias_trabajados" data-sort="dias_trabajados">Días trabajados</th><th class="n" data-field="dias_habiles_parado" data-sort="dias_habiles_parado">Días hábiles sin moverse</th><th class="n" data-field="litros_total" data-sort="litros_total">Litros (est.)</th><th class="n" data-field="km_por_litro" data-sort="km_por_litro">km/L (est.)</th><th class="n" data-field="vel_max" data-sort="vel_max">Vel. máx.</th><th>A revisar</th></tr></thead>
+    <tbody data-draw="cam-rows"></tbody>
+  </table>
+  </div>
+</section>
+
+<section id="ka-reporte">
+  <h2>Equipos sin reportar</h2>
+  <p class="ka-help"><b>Cómo leerlo:</b> último dato que mandó cada GPS. Si un equipo pasa más horas que el límite sin reportar, puede estar desconectado, sin batería o en una zona sin señal.</p>
+  <div class="ka-bar" style="position:static">
+    <label class="ka-f">Avisar si no reporta hace más de (horas)<input type="number" min="1" max="720" step="1" data-draw="f-umbral" aria-label="Horas sin reportar"></label>
+  </div>
+  <p data-draw="rep-lead" style="margin-top:var(--cds-gap-sm)">—</p>
+  <div class="ka-scroll">
+  <table id="ka-rep-tabla" data-source="estado_equipos geocercas_camion" data-row-key="camion">
+    <thead><tr><th data-field="camion">Camión</th><th data-field="frente">Frente</th><th data-field="ultimo_reporte">Último reporte</th><th class="n" data-field="horas_sin_reportar">Horas sin reportar</th><th>Estado</th><th>Última posición</th></tr></thead>
+    <tbody data-draw="rep-rows"></tbody>
+  </table>
+  </div>
+  <p class="ka-warn" style="margin-top:var(--cds-gap-sm)">Esta lista muestra el estado al momento de la última actualización del tablero, no en tiempo real. Para recibir el aviso en el momento, Maqsat puede configurar una notificación de "pérdida de conexión" que mande correo o mensaje cuando un equipo deja de reportar.</p>
+</section>
+
+<details id="ka-notas">
+  <summary>Qué significa cada dato</summary>
+  <p class="ka-muted" style="margin-top:var(--cds-gap-sm)"><b>Horas de motor:</b> tiempo con el encendido prendido. <b>Ralentí:</b> motor encendido con el camión detenido. <b>Encendido sin moverse 10+ min:</b> períodos de 10 minutos o más con motor prendido y menos de 0,5 km recorridos. <b>Parado fuera de geocerca:</b> detenciones de 10 minutos o más fuera de las 11 geocercas cargadas. <b>Combustible:</b> los equipos no tienen sensor de combustible. Los litros son una estimación: kilómetros ÷ rendimiento supuesto (km por litro) + horas de ralentí × litros por hora. Los dos supuestos se cambian en la sección de combustible. Es solo una referencia. El C05 no registra horas de motor (se está revisando su configuración). Un camión que no se movió en todo el período cuenta como inactivo.</p>
+</details>
+
+</div>
+
+<script>
+{
+window.kaLoc = d3.formatLocale({decimal: ',', thousands: '.', grouping: [3], currency: ['$', '']});
+window.kaN = window.kaLoc.format(',.0f');
+window.kaD = window.kaLoc.format(',.1f');
+window.kaFr = {'Ruta 9': 0, 'Ruta 14': 1, 'Rocha': 2};
+window.kaCol = (f) => dash.colors[window.kaFr[f] ?? 3];
+window.kaDia = (s) => new Date(s + 'T12:00:00Z').getUTCDay();
+window.kaFmt = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
+window.kaDow = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'];
+window.kaAdd = (s, n) => new Date(Date.parse(s + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+window.kaSpan = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
+for (const k of document.querySelectorAll('.ka')) k.style.setProperty('--ka-c0', dash.colors[0]);
+
+// Aplica los filtros a las filas diarias. p = dash.params(); desde/hasta opcionales para el período anterior.
+// set = camiones que pasaron por la geocerca elegida (null = sin filtro de geocerca).
+window.kaPick = (rows, p, desde, hasta, set) => rows.filter((r) =>
+  r.fecha >= desde && r.fecha <= hasta &&
+  (!set || set.has(r.camion)) && (!p.camion || r.camion === p.camion) &&
+  (!p.dias || (p.dias === 'habiles' ? ![0, 6].includes(window.kaDia(r.fecha)) : [0, 6].includes(window.kaDia(r.fecha)))));
+window.kaSet = (gc, p) => p.geocerca ? new Set(gc.filter((r) => r.geocerca === p.geocerca && r.fecha >= p.desde && r.fecha <= p.hasta && +r.horas >= 0.1).map((r) => r.camion)) : null;
+// Combustible ESTIMADO: km recorridos / km por litro + horas de ralentí × litros por hora (supuestos editables).
+window.kaLitros = (km, ral) => {
+  const p = dash.params(), kml = +p.kml || 2.5, lph = +p.lph || 2.5;
+  const mov = km / kml, r = ral * lph, tot = mov + r;
+  return {litros_estimados: Math.round(r), litros_movimiento: Math.round(mov), litros_total: Math.round(tot),
+    pct_litros_ralenti: tot ? Math.round(r / tot * 100) : 0, km_por_litro: tot ? Math.round(km / tot * 100) / 100 : 0};
+};
+window.kaSum = (rows) => {
+  const s = (k) => d3.sum(rows, (r) => +r[k] || 0);
+  const motor = s('horas_motor'), ral = s('horas_ralenti');
+  return {km: Math.round(s('km')), horas_motor: Math.round(motor), horas_ralenti: Math.round(ral),
+    pct_ralenti: motor ? Math.round(ral / motor * 100) : 0, horas_ralenti_largo: Math.round(s('horas_ralenti_largo') * 10) / 10,
+    horas_paradas_fuera: Math.round(s('horas_paradas_fuera')), ...window.kaLitros(s('km'), ral),
+    camiones_activos: new Set(rows.filter((r) => +r.km >= 1).map((r) => r.camion)).size};
+};
+
+dash.calc('resumen', {
+  inputs: ['diario', 'geocercas_camion'],
+  title: 'Totales del período y del período anterior',
+  description: 'Suma de los días y camiones filtrados (si hay geocerca elegida, solo los camiones que pasaron por ella en el período). "anterior" es el mismo número de días justo antes de la fecha Desde. Litros = estimación a 2,5 L por hora de ralentí.',
+  fn: (diario, geocercas_camion) => {
+    const p = dash.params(), desde = p.desde, hasta = p.hasta, n = window.kaSpan(desde, hasta), set = window.kaSet(geocercas_camion, p);
+    const primero = d3.min(diario, (r) => r.fecha);
+    const aDesde = window.kaAdd(desde, -n), aHasta = window.kaAdd(desde, -1);
+    const out = [{periodo: 'actual', desde, hasta, dias: n, ...window.kaSum(window.kaPick(diario, p, desde, hasta, set))}];
+    if (aDesde >= primero) out.push({periodo: 'anterior', desde: aDesde, hasta: aHasta, dias: n, ...window.kaSum(window.kaPick(diario, p, aDesde, aHasta, set))});
+    return out;
+  }
+});
+
+dash.calc('por_dia', {
+  inputs: ['diario', 'geocercas_camion'],
+  title: 'Totales por día',
+  description: 'Suma de los camiones filtrados para cada día del período.',
+  fn: (diario, geocercas_camion) => {
+    const p = dash.params();
+    return Array.from(d3.group(window.kaPick(diario, p, p.desde, p.hasta, window.kaSet(geocercas_camion, p)), (r) => r.fecha), ([fecha, v]) => ({fecha, ...window.kaSum(v)}))
+      .sort((a, b) => d3.ascending(a.fecha, b.fecha));
+  }
+});
+
+dash.calc('por_camion', {
+  inputs: ['diario', 'geocercas_camion'],
+  title: 'Totales por camión',
+  description: 'Suma del período filtrado para cada camión. Días trabajados = días con 1 km o más. Días hábiles sin moverse = lunes a viernes con menos de 1 km.',
+  fn: (diario, geocercas_camion) => {
+    const p = dash.params();
+    return Array.from(d3.group(window.kaPick(diario, p, p.desde, p.hasta, window.kaSet(geocercas_camion, p)), (r) => r.camion), ([camion, v]) => ({
+      camion, frente: v[0].frente, ...window.kaSum(v),
+      horas_movimiento: Math.round(d3.sum(v, (r) => +r.horas_movimiento || 0)),
+      dias_trabajados: v.filter((r) => +r.km >= 1).length,
+      dias_habiles_parado: v.filter((r) => +r.km < 1 && ![0, 6].includes(window.kaDia(r.fecha))).length,
+      vel_max: d3.max(v, (r) => +r.vel_max || 0)
+    }));
+  }
+});
+
+dash.calc('geocercas', {
+  inputs: ['geocercas_camion'],
+  title: 'Horas por geocerca',
+  description: 'Horas sumadas de los camiones filtrados (fechas, días y camión) dentro de cada geocerca, cuántos camiones distintos entraron y en cuántos días hubo visitas.',
+  fn: (geocercas_camion) => {
+    const p = dash.params();
+    const v = window.kaPick(geocercas_camion, {...p, geocerca: ''}, p.desde, p.hasta);
+    return Array.from(d3.group(v, (r) => r.geocerca), ([geocerca, g]) => ({geocerca, horas: Math.round(d3.sum(g, (r) => +r.horas || 0)),
+      camiones: new Set(g.filter((r) => +r.horas >= 0.1).map((r) => r.camion)).size, dias_con_visita: new Set(g.filter((r) => +r.horas >= 0.1).map((r) => r.fecha)).size}));
+  }
+});
+
+dash.calc('en_geocerca', {
+  inputs: ['geocercas_camion'],
+  title: 'Horas de cada camión en la geocerca elegida',
+  description: 'Para la geocerca elegida: horas que cada camión pasó adentro en el período y en cuántos días entró. Vacío si no hay geocerca elegida.',
+  fn: (geocercas_camion) => {
+    const p = dash.params();
+    if (!p.geocerca) return [];
+    const v = window.kaPick(geocercas_camion.filter((r) => r.geocerca === p.geocerca), p, p.desde, p.hasta);
+    return Array.from(d3.group(v, (r) => r.camion), ([camion, g]) => ({camion, frente: g[0].frente, horas: Math.round(d3.sum(g, (r) => +r.horas || 0) * 10) / 10,
+      dias: g.filter((r) => +r.horas >= 0.1).length})).filter((d) => d.horas >= 0.1);
+  }
+});
+
+dash.calc('sin_reporte', {
+  inputs: ['estado_equipos', 'geocercas_camion'],
+  title: 'Equipos sobre el límite sin reportar',
+  description: 'Cantidad de equipos (con el filtro de geocerca y camión) que al momento de la actualización llevaban más horas sin reportar que el límite elegido.',
+  fn: (estado_equipos, geocercas_camion) => {
+    const p = dash.params(), lim = +p.umbral || 24, set = window.kaSet(geocercas_camion, p);
+    const v = estado_equipos.filter((r) => (!set || set.has(r.camion)) && (!p.camion || r.camion === p.camion));
+    return [{clave: 'total', limite_horas: lim, equipos: v.length, sin_reportar: v.filter((r) => +r.horas_sin_reportar > lim).length}];
+  }
+});
+
+window.kaRow = (id, where) => { const r = dash.data(id); return r.status === 'ok' ? r.data.find(where) : null; };
+window.kaMark = (src, field, where, text, cls) => {
+  const s = document.createElement('span');
+  s.dataset.source = src; s.dataset.field = field;
+  if (where) s.dataset.where = where;
+  if (cls) s.className = cls;
+  s.textContent = text;
+  return s;
+};
+window.kaTip = (el) => d3.select(el).append('div').attr('class', 'ka-tip').style('display', 'none');
+window.kaShow = (tip, el, ev, text) => {
+  const [px, py] = d3.pointer(ev, el);
+  tip.style('display', null).text(text);
+  const tw = tip.node().offsetWidth;
+  tip.style('left', Math.max(0, Math.min(px + 12 - el.scrollLeft, el.clientWidth - tw) + el.scrollLeft) + 'px').style('top', (py + 14) + 'px');
+};
+window.kaPickCamion = (c) => dash.setParams({camion: dash.params().camion === c ? '' : c});
+
+// Barras horizontales: rows [{key,value,color,txt,tip}]
+window.kaBars = (el, rows, opt) => {
+  el.replaceChildren();
+  if (!rows.length) { const p = document.createElement('p'); p.className = 'ka-muted'; p.textContent = 'Sin datos para estos filtros.'; el.appendChild(p); return; }
+  const W = el.clientWidth || 500, rowH = 21, mL = opt.left || 44, mR = opt.right || 70, mT = 2, mB = 22, H = rows.length * rowH + mT + mB;
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (d) => d.value) || 1]).nice().range([mL, Math.max(mL + 40, W - mR)]);
+  const y = d3.scaleBand().domain(rows.map((d) => d.key)).range([mT, H - mB]).padding(0.2);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', opt.aria);
+  svg.append('g').attr('transform', `translate(0,${H - mB})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W - mL - mR) / 80))).tickFormat((v) => window.kaN(v)))
+    .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('y1', -(H - mB - mT)).style('stroke', 'var(--cds-chart-grid)'); });
+  svg.selectAll('text.l').data(rows).join('text').attr('x', mL - 6).attr('y', (d) => y(d.key) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((d) => d.key);
+  svg.selectAll('rect.b').data(rows).join('rect').attr('x', x(0)).attr('y', (d) => y(d.key)).attr('height', y.bandwidth()).attr('width', (d) => Math.max(0, x(d.value) - x(0))).attr('rx', 2).style('fill', (d) => d.color);
+  svg.selectAll('text.v').data(rows).join('text').attr('x', (d) => x(d.value) + 5).attr('y', (d) => y(d.key) + y.bandwidth() / 2).attr('dy', '0.35em').text((d) => d.txt);
+  const tip = window.kaTip(el);
+  svg.selectAll('rect.h').data(rows).join('rect').attr('x', 0).attr('width', W).attr('y', (d) => y(d.key)).attr('height', y.bandwidth()).style('fill', 'transparent').style('cursor', opt.click ? 'pointer' : null)
+    .on('pointermove', (ev, d) => window.kaShow(tip, el, ev, d.tip)).on('pointerleave', () => tip.style('display', 'none'))
+    .on('click', (ev, d) => { if (opt.click) opt.click(d.key); });
+};
+}
+</script>
+
+<script>
+{
+// Filtros
+const limites = () => { const r = dash.data('diario'); return r.status === 'ok' && r.data.length ? [d3.min(r.data, (d) => d.fecha), d3.max(r.data, (d) => d.fecha)] : null; };
+const fecha = (name, key) => dash.draw(name, (el) => {
+  const lim = limites();
+  if (lim) { el.min = lim[0]; el.max = lim[1]; }
+  if (document.activeElement !== el) el.value = dash.params()[key] || '';
+  el.onchange = () => { if (el.value && el.validity.valid) dash.setParams({[key]: el.value}); };
+  el.onblur = () => { el.value = dash.params()[key] || ''; };
+});
+fecha('f-desde', 'desde');
+fecha('f-hasta', 'hasta');
+dash.draw('f-geocerca', (sel) => {
+  const r = dash.data('geocercas_camion'), p = dash.params();
+  const gs = r.status === 'ok' ? Array.from(new Set(r.data.map((d) => d.geocerca))).sort() : [];
+  sel.replaceChildren(new Option('Todas las geocercas', ''), ...gs.map((g) => new Option(g, g)));
+  sel.value = p.geocerca || '';
+  sel.onchange = () => dash.setParams({geocerca: sel.value, camion: ''});
+});
+dash.draw('f-camion', (sel) => {
+  const r = dash.data('diario'), g = dash.data('geocercas_camion'), p = dash.params();
+  const set = g.status === 'ok' ? window.kaSet(g.data, p) : null;
+  const cams = r.status === 'ok' ? Array.from(new Set(r.data.filter((d) => !set || set.has(d.camion)).map((d) => d.camion))).sort() : [];
+  sel.replaceChildren(new Option('Todos los camiones', ''), ...cams.map((c) => new Option(c, c)));
+  sel.value = p.camion || '';
+  sel.onchange = () => dash.setParams({camion: sel.value});
+});
+const supuesto = (name, key) => dash.draw(name, (el) => {
+  if (document.activeElement !== el) el.value = dash.params()[key] || 2.5;
+  el.onchange = () => { const v = Number(el.value); if (v > 0) dash.setParams({[key]: v}); };
+});
+supuesto('f-kml', 'kml');
+supuesto('f-lph', 'lph');
+dash.draw('f-umbral', (el) => {
+  if (document.activeElement !== el) el.value = dash.params().umbral || 24;
+  el.onchange = () => { const v = Number(el.value); if (v >= 1) dash.setParams({umbral: v}); };
+});
+dash.onData(() => {
+  const p = dash.params();
+  for (const s of document.querySelectorAll('#ka-en-geo')) s.hidden = !p.geocerca;
+  for (const s of document.querySelectorAll('#ka-dias')) if (document.activeElement !== s) s.value = p.dias || '';
+});
+for (const s of document.querySelectorAll('#ka-dias')) s.addEventListener('change', () => dash.setParams({dias: s.value}));
+for (const b of document.querySelectorAll('[data-preset]')) b.addEventListener('click', () => {
+  const lim = limites(); if (!lim) return;
+  const fin = lim[1], k = b.dataset.preset;
+  let desde = lim[0], hasta = fin;
+  if (k === '7') desde = window.kaAdd(fin, -6);
+  else if (k === '28') desde = window.kaAdd(fin, -27);
+  else if (k === 'mes') desde = fin.slice(0, 8) + '01';
+  else if (k === 'mesant') { hasta = window.kaAdd(fin.slice(0, 8) + '01', -1); desde = hasta.slice(0, 8) + '01'; }
+  dash.setParams({desde: desde < lim[0] ? lim[0] : desde, hasta});
+});
+for (const b of document.querySelectorAll('#ka-reset')) b.addEventListener('click', () => dash.resetParams());
+}
+</script>
+
+<script>
+{
+// Números y textos
+const N = window.kaN, D = window.kaD;
+const act = (r) => r.periodo === 'actual', ant = (r) => r.periodo === 'anterior';
+const tile = (name, field, fmt) => dash.draw(name, (el) => {
+  const r = window.kaRow('resumen', act);
+  el.replaceChildren(r ? window.kaMark('resumen', field, 'periodo=actual', fmt(r[field])) : document.createTextNode('—'));
+});
+tile('t-km', 'km', N);
+tile('t-motor', 'horas_motor', (v) => N(v) + ' h');
+tile('t-ral', 'horas_ralenti', (v) => N(v) + ' h');
+tile('t-rl', 'horas_ralenti_largo', (v) => D(v) + ' h');
+tile('t-par', 'horas_paradas_fuera', (v) => N(v) + ' h');
+tile('t-lit', 'litros_total', (v) => '≈ ' + N(v) + ' L');
+// Cambio vs período anterior. bueno: 'baja' si bajar es bueno, null si es neutro.
+const delta = (name, field, bueno, extra) => dash.draw(name, (el) => {
+  const a = window.kaRow('resumen', act), b = window.kaRow('resumen', ant);
+  const parts = extra && a ? extra(a) : [];
+  if (a && b && b[field]) {
+    const ch = Math.round((a[field] - b[field]) / b[field] * 100);
+    const cls = !bueno || ch === 0 ? '' : ((ch < 0) === (bueno === 'baja') ? 'ka-good' : 'ka-bad');
+    parts.push(document.createTextNode(parts.length ? ' · ' : ''), window.kaMark('resumen', field, 'periodo=anterior', (ch > 0 ? '+' : '') + ch + '%', cls), document.createTextNode(' vs ' + b.dias + ' días anteriores'));
+  } else if (!parts.length) parts.push(document.createTextNode(a ? 'sin período anterior para comparar' : ''));
+  el.replaceChildren(...parts);
+});
+delta('d-km', 'km', null);
+delta('d-motor', 'horas_motor', null);
+delta('d-ral', 'horas_ralenti', 'baja', (a) => [window.kaMark('resumen', 'pct_ralenti', 'periodo=actual', a.pct_ralenti + '%'), document.createTextNode(' del motor')]);
+delta('d-rl', 'horas_ralenti_largo', 'baja');
+delta('d-par', 'horas_paradas_fuera', 'baja');
+tile('t-kml', 'km_por_litro', (v) => '≈ ' + window.kaLoc.format(',.2f')(v) + ' km/L');
+delta('d-lit', 'litros_total', 'baja', (a) => [document.createTextNode('≈ ' + N(a.litros_estimados) + ' L en ralentí (' + a.pct_litros_ralenti + '%)')]);
+dash.draw('d-kml', (el) => { const p = dash.params(); el.textContent = 'supuesto: ' + window.kaLoc.format(',.1f')(+p.kml || 2.5) + ' km/L andando + ' + window.kaLoc.format(',.1f')(+p.lph || 2.5) + ' L/h en ralentí'; });
+
+dash.draw('lead', (el) => {
+  const a = window.kaRow('resumen', act), b = window.kaRow('resumen', ant), p = dash.params();
+  if (!a) { el.textContent = '—'; return; }
+  const t = (x) => document.createTextNode(x), m = (f, txt, w) => window.kaMark('resumen', f, 'periodo=' + (w || 'actual'), txt);
+  const quien = p.camion ? 'el camión ' + p.camion : p.geocerca ? 'los camiones que pasaron por ' + p.geocerca : 'la flota';
+  const parts = [t(`Del ${window.kaFmt(a.desde)} al ${window.kaFmt(a.hasta)}${p.dias === 'habiles' ? ' (lunes a viernes)' : p.dias === 'finde' ? ' (fines de semana)' : ''}, ${quien} ${p.geocerca && !p.camion ? 'recorrieron' : 'recorrió'} `), m('km', N(a.km) + ' km'), t(' con '),
+    m('horas_motor', N(a.horas_motor) + ' horas de motor'), t('. El '), m('pct_ralenti', a.pct_ralenti + '%'), t(' de ese tiempo fue ralentí')];
+  if (b && b.horas_motor) {
+    const dif = a.pct_ralenti - b.pct_ralenti;
+    parts.push(t(dif === 0 ? ', igual que en el período anterior (' : dif < 0 ? ', menos que en el período anterior (' : ', más que en el período anterior ('), m('pct_ralenti', b.pct_ralenti + '%', 'anterior'), t(')'));
+  }
+  parts.push(t('. Trabajaron '), m('camiones_activos', String(a.camiones_activos)), t(a.camiones_activos === 1 ? ' camión.' : ' camiones.'));
+  el.replaceChildren(...parts);
+});
+
+dash.draw('geo-nombre', (el) => { el.textContent = dash.params().geocerca || '—'; });
+dash.draw('actualizado', (el) => { const r = dash.data('diario'); el.textContent = r.status === 'ok' && r.data.length ? 'Datos hasta el ' + window.kaFmt(d3.max(r.data, (d) => d.fecha)) + '/' + d3.max(r.data, (d) => d.fecha).slice(0, 4) + '.' : ''; });
+dash.draw('sw0', (el) => { el.style.background = dash.colors[0]; });
+dash.draw('sw1', (el) => { el.style.background = dash.colors[1]; });
+dash.draw('leg-fr', (el) => {
+  el.replaceChildren(...Object.keys(window.kaFr).map((f) => { const s = document.createElement('span'), i = document.createElement('i'); i.className = 'ka-sw'; i.style.background = window.kaCol(f); s.append(i, document.createTextNode(f)); return s; }));
+});
+}
+</script>
+
+<script>
+{
+// Gráficos
+const N = window.kaN, D = window.kaD;
+dash.draw('dia-chart', (el) => {
+  const r = dash.data('por_dia'), p = dash.params();
+  el.replaceChildren();
+  if (r.status !== 'ok') { el.textContent = r.status === 'error' ? 'No se pudieron cargar los datos.' : '—'; return; }
+  const by = new Map(r.data.map((d) => [d.fecha, d]));
+  const days = []; for (let f = p.desde; f <= p.hasta; f = window.kaAdd(f, 1)) days.push(f);
+  const W = el.clientWidth || 600, H = 220, mL = 40, mR = 8, mT = 8, mB = 26;
+  const x = d3.scaleBand().domain(days).range([mL, W - mR]).padding(0.15);
+  const y = d3.scaleLinear().domain([0, d3.max(r.data, (d) => d.horas_motor) || 1]).nice().range([H - mB, mT]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Horas de motor por día, en movimiento y en ralentí');
+  svg.append('g').attr('transform', `translate(${mL},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => v + ' h'))
+    .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('x2', W - mL - mR).style('stroke', 'var(--cds-chart-grid)'); });
+  const every = Math.max(1, Math.ceil(days.length / Math.max(2, Math.floor((W - mL) / 46))));
+  const ticks = days.length <= 10 ? days : days.filter((d) => window.kaDia(d) === 1).filter((d, i) => i % Math.ceil(every / 7) === 0);
+  svg.append('g').attr('transform', `translate(0,${H - mB})`).call(d3.axisBottom(x).tickValues(ticks).tickFormat((d) => (days.length <= 10 ? window.kaDow[window.kaDia(d)] + ' ' : '') + window.kaFmt(d)).tickSize(0).tickPadding(8)).call((g) => g.select('.domain').remove());
+  const g = svg.append('g');
+  for (const f of days) {
+    const d = by.get(f); if (!d) continue;
+    const mov = Math.max(0, d.horas_motor - d.horas_ralenti);
+    g.append('rect').attr('x', x(f)).attr('width', x.bandwidth()).attr('y', y(mov)).attr('height', y(0) - y(mov)).style('fill', dash.colors[0]);
+    g.append('rect').attr('x', x(f)).attr('width', x.bandwidth()).attr('y', y(d.horas_motor)).attr('height', y(mov) - y(d.horas_motor)).style('fill', dash.colors[1]);
+  }
+  const tip = window.kaTip(el);
+  svg.selectAll('rect.h').data(days).join('rect').attr('x', (d) => x(d) - x.step() * x.padding() / 2).attr('width', x.step()).attr('y', mT).attr('height', H - mT - mB).style('fill', 'transparent')
+    .on('pointermove', (ev, f) => { const d = by.get(f); window.kaShow(tip, el, ev, `${window.kaDow[window.kaDia(f)]} ${window.kaFmt(f)}\n` + (d && d.horas_motor ? `${N(d.horas_motor)} h de motor (${d.pct_ralenti}% ralentí)\n${N(d.km)} km · ${d.camiones_activos} camiones activos` : 'Sin actividad')); })
+    .on('pointerleave', () => tip.style('display', 'none'));
+});
+
+dash.draw('heat', (el) => {
+  const r = dash.data('diario'), g = dash.data('geocercas_camion'), p = dash.params();
+  el.replaceChildren();
+  if (r.status !== 'ok' || g.status !== 'ok') { el.textContent = '—'; return; }
+  const rows = window.kaPick(r.data, {...p, dias: ''}, p.desde, p.hasta, window.kaSet(g.data, p));
+  const cams = Array.from(d3.group(rows, (d) => d.camion), ([c, v]) => ({c, f: v[0].frente})).sort((a, b) => (window.kaFr[a.f] - window.kaFr[b.f]) || d3.ascending(a.c, b.c));
+  if (!cams.length) { el.textContent = 'Sin datos para estos filtros.'; return; }
+  const val = new Map(rows.map((d) => [d.camion + '|' + d.fecha, d]));
+  const days = []; for (let f = p.desde; f <= p.hasta; f = window.kaAdd(f, 1)) days.push(f);
+  const box = el.clientWidth || 600, mL = 96, top = 22, rowH = 17;
+  const cw = Math.max(9, (box - mL - 4) / days.length), W = mL + cw * days.length + 4, H = top + cams.length * rowH + 4;
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Horas de motor por camión y por día');
+  const col = d3.scaleSequential([0, 11], d3.interpolateBlues);
+  days.forEach((f, j) => {
+    const w = window.kaDia(f);
+    if (w === 0 || w === 6) svg.append('rect').attr('x', mL + cw * j).attr('y', top - 2).attr('width', cw).attr('height', H - top).style('fill', 'var(--color-panel)');
+    if (days.length <= 14 || w === 1) svg.append('text').attr('x', mL + cw * j + 1).attr('y', 14).text((days.length <= 14 ? window.kaDow[w] + ' ' : '') + window.kaFmt(f));
+  });
+  const tip = window.kaTip(el);
+  cams.forEach((c, i) => {
+    const yy = top + i * rowH;
+    svg.append('text').attr('x', mL - 6).attr('y', yy + rowH / 2).attr('dy', '0.35em').attr('text-anchor', 'end').style('cursor', 'pointer')
+      .style('font-weight', p.camion === c.c ? 600 : null).text(c.c + ' · ' + c.f).on('click', () => window.kaPickCamion(c.c));
+    days.forEach((f, j) => {
+      const v = val.get(c.c + '|' + f), h = v ? +v.horas_motor : 0, km = v ? +v.km : 0;
+      svg.append('rect').attr('x', mL + cw * j + 1).attr('y', yy + 1).attr('width', cw - 2).attr('height', rowH - 2).attr('rx', 2)
+        .style('fill', h > 0.05 ? col(Math.min(h, 10) + 1) : km >= 1 ? col(2) : 'transparent').style('stroke', h > 0.05 || km >= 1 ? null : 'var(--color-border-line)')
+        .on('pointermove', (ev) => window.kaShow(tip, el, ev, `${c.c} · ${window.kaDow[window.kaDia(f)]} ${window.kaFmt(f)}\n` + (v && (h > 0.05 || km >= 1) ? `${D(h)} h de motor, ${D(+v.horas_ralenti)} h ralentí\n${N(km)} km` : 'Sin actividad')))
+        .on('pointerleave', () => tip.style('display', 'none'));
+    });
+  });
+});
+
+const barras = (name, pick, opt) => dash.draw(name, (el) => {
+  const r = dash.data('por_camion');
+  if (r.status !== 'ok') { el.replaceChildren(); el.textContent = r.status === 'error' ? 'No se pudieron cargar los datos.' : '—'; return; }
+  window.kaBars(el, pick(r.data), {click: window.kaPickCamion, ...opt});
+});
+barras('km-chart', (rows) => rows.filter((d) => d.km > 0).sort((a, b) => b.km - a.km).map((d) => ({key: d.camion, value: d.km, color: window.kaCol(d.frente), txt: N(d.km),
+  tip: `${d.camion} (${d.frente})\n${N(d.km)} km en ${d.dias_trabajados} días trabajados\n${d.dias_trabajados ? N(d.km / d.dias_trabajados) : 0} km por día trabajado`})), {aria: 'Kilómetros por camión', right: 52});
+barras('ral-chart', (rows) => rows.filter((d) => d.horas_motor >= 5).sort((a, b) => b.pct_ralenti - a.pct_ralenti).map((d) => ({key: d.camion, value: d.pct_ralenti,
+  color: d.pct_ralenti >= 35 ? 'var(--cds-chart-status-critical)' : dash.colors[1], txt: d.pct_ralenti + '%',
+  tip: `${d.camion} (${d.frente})\n${N(d.horas_motor)} h de motor, ${N(d.horas_ralenti)} h en ralentí (${d.pct_ralenti}%)`})), {aria: 'Porcentaje del motor en ralentí por camión', right: 40});
+barras('rl-chart', (rows) => rows.filter((d) => d.horas_ralenti_largo > 0).sort((a, b) => b.horas_ralenti_largo - a.horas_ralenti_largo).map((d) => ({key: d.camion, value: d.horas_ralenti_largo,
+  color: d.horas_ralenti_largo >= 3 ? 'var(--cds-chart-status-critical)' : dash.colors[1], txt: D(d.horas_ralenti_largo) + ' h',
+  tip: `${d.camion} (${d.frente})\n${D(d.horas_ralenti_largo)} h encendido sin moverse en tramos de 10 min o más`})), {aria: 'Horas encendido sin moverse por camión', right: 50});
+barras('par-chart', (rows) => rows.filter((d) => d.horas_paradas_fuera > 0).sort((a, b) => b.horas_paradas_fuera - a.horas_paradas_fuera).map((d) => ({key: d.camion, value: d.horas_paradas_fuera,
+  color: d.dias_trabajados === 0 ? 'var(--cds-chart-status-critical)' : window.kaCol(d.frente), txt: N(d.horas_paradas_fuera) + ' h' + (d.dias_trabajados === 0 ? ' · no trabajó' : ''),
+  tip: `${d.camion} (${d.frente})\n${N(d.horas_paradas_fuera)} h parado fuera de geocerca` + (d.dias_trabajados === 0 ? '\nNo se movió en el período' : '')})), {aria: 'Horas parado fuera de geocerca por camión', right: 100});
+
+dash.draw('comb-chart', (el) => {
+  const r = dash.data('por_camion');
+  el.replaceChildren();
+  if (r.status !== 'ok') { el.textContent = '—'; return; }
+  const rows = r.data.filter((d) => d.litros_total > 0).sort((a, b) => b.litros_total - a.litros_total);
+  if (!rows.length) { el.textContent = 'Sin datos para estos filtros.'; return; }
+  const W = el.clientWidth || 600, rowH = 21, mL = 44, mR = 150, mT = 2, mB = 22, H = rows.length * rowH + mT + mB;
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (d) => d.litros_total)]).nice().range([mL, Math.max(mL + 40, W - mR)]);
+  const y = d3.scaleBand().domain(rows.map((d) => d.camion)).range([mT, H - mB]).padding(0.2);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Litros estimados por camión, andando y en ralentí');
+  svg.append('g').attr('transform', `translate(0,${H - mB})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((W - mL - mR) / 80))).tickFormat((v) => N(v) + ' L'))
+    .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('y1', -(H - mB - mT)).style('stroke', 'var(--cds-chart-grid)'); });
+  svg.selectAll('text.l').data(rows).join('text').attr('x', mL - 6).attr('y', (d) => y(d.camion) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((d) => d.camion);
+  const mov = (d) => d.litros_total - d.litros_estimados;
+  svg.selectAll('rect.m').data(rows).join('rect').attr('x', x(0)).attr('y', (d) => y(d.camion)).attr('height', y.bandwidth()).attr('width', (d) => x(mov(d)) - x(0)).style('fill', dash.colors[0]);
+  svg.selectAll('rect.r').data(rows).join('rect').attr('x', (d) => x(mov(d))).attr('y', (d) => y(d.camion)).attr('height', y.bandwidth()).attr('width', (d) => x(d.litros_total) - x(mov(d))).style('fill', dash.colors[1]);
+  svg.selectAll('text.v').data(rows).join('text').attr('x', (d) => x(d.litros_total) + 5).attr('y', (d) => y(d.camion) + y.bandwidth() / 2).attr('dy', '0.35em')
+    .text((d) => '≈ ' + N(d.litros_total) + ' L · ' + (d.km_por_litro ? window.kaLoc.format(',.2f')(d.km_por_litro) + ' km/L' : '—'));
+  const tip = window.kaTip(el);
+  svg.selectAll('rect.h').data(rows).join('rect').attr('x', 0).attr('width', W).attr('y', (d) => y(d.camion)).attr('height', y.bandwidth()).style('fill', 'transparent').style('cursor', 'pointer')
+    .on('pointermove', (ev, d) => window.kaShow(tip, el, ev, `${d.camion} (${d.frente}) · ESTIMADO\n≈ ${N(d.litros_total)} L en total\n≈ ${N(mov(d))} L andando (${N(d.km)} km)\n≈ ${N(d.litros_estimados)} L en ralentí (${N(d.horas_ralenti)} h, ${d.pct_litros_ralenti}%)\nRinde ≈ ${window.kaLoc.format(',.2f')(d.km_por_litro)} km/L`))
+    .on('pointerleave', () => tip.style('display', 'none')).on('click', (ev, d) => window.kaPickCamion(d.camion));
+});
+
+dash.draw('geo-chart', (el) => {
+  const r = dash.data('geocercas');
+  if (r.status !== 'ok') { el.replaceChildren(); el.textContent = '—'; return; }
+  const narrow = (el.clientWidth || 600) < 520;
+  const sel = dash.params().geocerca, corto = new Map();
+  const rows = r.data.slice().sort((a, b) => b.horas - a.horas).map((d) => {
+    const key = narrow && d.geocerca.length > 20 ? d.geocerca.slice(0, 19) + '…' : d.geocerca; corto.set(key, d.geocerca);
+    return {key, value: d.horas, color: d.geocerca === sel ? dash.colors[0] : 'var(--cds-chart-muted)', txt: N(d.horas) + ' h',
+      tip: `${d.geocerca}\n${N(d.horas)} h sumando ${d.camiones} ${d.camiones === 1 ? 'camión' : 'camiones'}\nCon visitas ${d.dias_con_visita} días\n` + (d.geocerca === sel ? 'Tocá para quitar el filtro' : 'Tocá para filtrar esta geocerca')};
+  });
+  window.kaBars(el, rows, {aria: 'Horas dentro de cada geocerca', left: narrow ? 140 : 210, right: 74,
+    click: (k) => { const g = corto.get(k); dash.setParams({geocerca: dash.params().geocerca === g ? '' : g, camion: ''}); }});
+});
+
+dash.draw('en-geo-chart', (el) => {
+  const r = dash.data('en_geocerca');
+  if (r.status !== 'ok') { el.replaceChildren(); el.textContent = '—'; return; }
+  window.kaBars(el, r.data.slice().sort((a, b) => b.horas - a.horas).map((d) => ({key: d.camion, value: d.horas, color: window.kaCol(d.frente), txt: D(d.horas) + ' h',
+    tip: `${d.camion} (${d.frente})\n${D(d.horas)} h dentro de ${dash.params().geocerca}\nEntró ${d.dias} ${d.dias === 1 ? 'día' : 'días'}`})), {aria: 'Horas de cada camión dentro de la geocerca elegida', right: 56, click: window.kaPickCamion});
+});
+}
+</script>
+
+<script>
+{
+// Tablas
+const N = window.kaN, D = window.kaD;
+window.kaSort = window.kaSort || {k: 'km', asc: false};
+for (const th of document.querySelectorAll('#ka-cam-tabla th[data-sort]')) th.addEventListener('click', () => {
+  const k = th.dataset.sort; window.kaSort = {k, asc: window.kaSort.k === k ? !window.kaSort.asc : ['camion', 'frente'].includes(k)}; dash.draw('cam-rows');
+});
+const td = (tr, txt, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = String(txt); tr.appendChild(c); return c; };
+dash.draw('cam-rows', (tb) => {
+  const r = dash.data('por_camion'), p = dash.params();
+  if (r.status !== 'ok') { tb.replaceChildren(); return; }
+  const {k, asc} = window.kaSort;
+  const rows = r.data.slice().sort((a, b) => asc ? d3.ascending(a[k], b[k]) : d3.descending(a[k], b[k]));
+  tb.replaceChildren(...rows.map((d) => {
+    const tr = document.createElement('tr'); tr.dataset.key = encodeURIComponent(d.camion);
+    if (p.camion === d.camion) tr.style.background = 'var(--color-panel)';
+    const obs = [];
+    if (d.camion === 'C05') obs.push('no registra horas de motor');
+    if (d.dias_trabajados === 0) obs.push('no se movió en el período');
+    else if (d.dias_habiles_parado >= 3) obs.push(d.dias_habiles_parado + ' días hábiles sin moverse');
+    if (d.pct_ralenti >= 35 && d.horas_motor >= 5) obs.push('ralentí alto');
+    if (d.horas_ralenti_largo >= 3) obs.push('mucho tiempo encendido quieto');
+    if (d.vel_max >= 100) obs.push('superó 100 km/h');
+    td(tr, d.camion); td(tr, d.frente); td(tr, N(d.km), 'n'); td(tr, N(d.horas_motor), 'n'); td(tr, d.horas_motor ? d.pct_ralenti + '%' : '—', 'n');
+    td(tr, D(d.horas_ralenti_largo), 'n'); td(tr, N(d.horas_paradas_fuera), 'n'); td(tr, d.dias_trabajados, 'n'); td(tr, d.dias_habiles_parado, 'n'); td(tr, '≈ ' + N(d.litros_total), 'n'); td(tr, d.km_por_litro ? window.kaLoc.format(',.2f')(d.km_por_litro) : '—', 'n'); td(tr, d.vel_max + ' km/h', 'n'); td(tr, obs.join('; '), 'obs');
+    tr.addEventListener('click', () => window.kaPickCamion(d.camion));
+    return tr;
+  }));
+});
+
+dash.draw('rep-lead', (el) => {
+  const s = window.kaRow('sin_reporte', (x) => x.clave === 'total'), e = dash.data('estado_equipos');
+  if (!s) { el.textContent = '—'; return; }
+  const cuando = e.status === 'ok' && e.data.length ? d3.max(e.data, (d) => d.actualizado) : '';
+  const m = (f, txt) => window.kaMark('sin_reporte', f, 'clave=total', txt, f === 'sin_reportar' ? (s.sin_reportar ? 'ka-bad' : 'ka-good') : '');
+  el.replaceChildren(document.createTextNode(`Al ${cuando}: `), m('sin_reportar', String(s.sin_reportar)), document.createTextNode(' de '), m('equipos', String(s.equipos)),
+    document.createTextNode(` equipos llevaban más de ${s.limite_horas} horas sin reportar.`));
+});
+dash.draw('rep-rows', (tb) => {
+  const e = dash.data('estado_equipos'), g = dash.data('geocercas_camion'), p = dash.params(), lim = +p.umbral || 24;
+  if (e.status !== 'ok' || g.status !== 'ok') { tb.replaceChildren(); return; }
+  const set = window.kaSet(g.data, p);
+  const rows = e.data.filter((r) => (!set || set.has(r.camion)) && (!p.camion || r.camion === p.camion)).sort((a, b) => b.horas_sin_reportar - a.horas_sin_reportar);
+  tb.replaceChildren(...rows.map((d) => {
+    const tr = document.createElement('tr'); tr.dataset.key = encodeURIComponent(d.camion);
+    td(tr, d.camion); td(tr, d.frente); td(tr, d.ultimo_reporte); td(tr, D(+d.horas_sin_reportar), 'n');
+    const c = document.createElement('td'), s = document.createElement('span'), malo = +d.horas_sin_reportar > lim;
+    s.className = 'ka-pill ' + (malo ? 'bad' : 'ok'); s.textContent = malo ? 'Sin reportar' : 'Reportando'; c.appendChild(s); tr.appendChild(c);
+    const cl = document.createElement('td');
+    if (d.lat && d.lon) { const a = document.createElement('a'); a.href = 'https://www.google.com/maps?q=' + (+d.lat) + ',' + (+d.lon); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Ver en mapa'; cl.appendChild(a); }
+    tr.appendChild(cl);
+    return tr;
+  }));
+});
+}
+</script>
+
+</body>
+</html>
