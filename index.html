@@ -31,6 +31,24 @@ body{padding:24px 20px 60px}
 a{color:inherit}
 summary{cursor:pointer}
 .ka-locked .ka{display:none}
+.ka-printing .ka{width:1000px;max-width:none}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+  :root{color-scheme:light;--color-bg:#fff;--color-panel:#f3f3f1;--color-fg:#111;--color-fg-muted:#555;--color-border-line:#d8d7d2;
+    --color-ok:#1f7a48;--color-bad:#b3361f;--cds-text-secondary:#555;--cds-chart-grid:#e6e5e0;--cds-chart-muted:#9a988f}
+  html,body{background:#fff;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{padding:0}
+  .ka{width:1000px;max-width:none;gap:16px}
+  #ka-filtros input,#ka-filtros select{border:0;background:none;padding:0;appearance:none}
+  #ka-filtros .ka-f:has(.ka-presets),#ka-comb .ka-bar,#ka-reporte .ka-bar,.ka-tip{display:none!important}
+  .ka-card,.ka-two>div,#ka-diario,#ka-comb,#ka-geo,#ka-en-geo,#ka-reporte,.ka-lead{break-inside:avoid}
+  #ka-tabla,#ka-mapa-calor{break-before:page}
+  .ka-scroll{overflow:visible}
+  .ka table{font-size:10px}
+  .ka th,.ka td{padding:4px 5px}
+
+
+}
 #ka-login{max-width:340px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px;background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:28px}
 #ka-login h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:26px;margin:0 0 4px}
 #ka-login label{display:flex;flex-direction:column;gap:4px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
@@ -117,6 +135,9 @@ window.dash = (() => {
   document.documentElement.classList.add('ka-locked');
   document.addEventListener('DOMContentLoaded', load);
   let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(refresh, 150); });
+  // Para el PDF: redibujar los gráficos al ancho de la hoja antes de imprimir y volver después.
+  window.addEventListener('beforeprint', () => { document.documentElement.classList.add('ka-printing'); for (const d of document.querySelectorAll('details')) d.open = true; refresh(); });
+  window.addEventListener('afterprint', () => { document.documentElement.classList.remove('ka-printing'); refresh(); });
   window.addEventListener('hashchange', () => { params = {...defaults, ...fromHash()}; refresh(); });
   return api;
 })();
@@ -158,11 +179,17 @@ window.dash = (() => {
 .ka td.n,.ka th.n{text-align:right}
 .ka tbody tr{cursor:pointer}
 .ka tbody tr:hover{background:var(--color-panel)}
-.ka td.obs{color:var(--color-bad);white-space:normal}
+.ka td.obs{white-space:normal;min-width:230px}
+.ka th{white-space:normal;vertical-align:bottom;line-height:1.25;max-width:110px}
+.ka td{vertical-align:middle}
+#ka-cam-tabla tbody tr:nth-child(even){background:color-mix(in srgb,var(--color-panel) 55%,transparent)}
+.ka td.ka-bad{font-weight:600}
+.ka-fr{color:var(--color-fg-muted);font-size:11px;margin-left:6px}
+.ka-chip{display:inline-block;margin:1px 4px 1px 0;padding:1px 8px;border-radius:999px;font-size:11px;white-space:nowrap;color:var(--color-bad);background:color-mix(in srgb,var(--color-bad) 14%,transparent)}
 .ka-pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--cds-font-size-caption)}
 .ka-pill.ok{background:color-mix(in srgb,var(--color-ok) 18%,transparent);color:var(--color-ok)}
 .ka-pill.bad{background:color-mix(in srgb,var(--color-bad) 18%,transparent);color:var(--color-bad)}
-@media print{.ka-bar{position:static}.ka-presets,.ka-btn{display:none}}
+@media print{.ka-bar{position:static}.ka-presets,.ka-btn,.ka-dl{display:none}}
 </style>
 
 <div class="ka" data-read lang="es-UY">
@@ -187,6 +214,12 @@ window.dash = (() => {
       <button type="button" class="ka-btn" data-preset="mesant">Mes anterior</button>
       <button type="button" class="ka-btn" data-preset="todo">Todo</button>
       <button type="button" class="ka-btn" id="ka-reset">Limpiar filtros</button>
+    </div>
+  </div>
+  <div class="ka-f">Descargar
+    <div class="ka-presets">
+      <button type="button" class="ka-btn ka-dl" id="ka-xls">Excel</button>
+      <button type="button" class="ka-btn ka-dl" id="ka-pdf">PDF</button>
     </div>
   </div>
 </section>
@@ -271,7 +304,7 @@ window.dash = (() => {
   <p class="ka-help">Tocá un encabezado para ordenar y una fila para filtrar ese camión. "Días hábiles sin moverse" cuenta lunes a viernes con menos de 1 km.</p>
   <div class="ka-scroll">
   <table id="ka-cam-tabla" data-source="por_camion" data-row-key="camion">
-    <thead><tr><th data-field="camion" data-sort="camion">Camión</th><th data-field="frente" data-sort="frente">Frente</th><th class="n" data-field="km" data-sort="km">Km</th><th class="n" data-field="horas_motor" data-sort="horas_motor">H motor</th><th class="n" data-field="pct_ralenti" data-sort="pct_ralenti">% ralentí</th><th class="n" data-field="horas_ralenti_largo" data-sort="horas_ralenti_largo">Encendido quieto 10+ min</th><th class="n" data-field="horas_paradas_fuera" data-sort="horas_paradas_fuera">H fuera de geocerca</th><th class="n" data-field="dias_trabajados" data-sort="dias_trabajados">Días trabajados</th><th class="n" data-field="dias_habiles_parado" data-sort="dias_habiles_parado">Días hábiles sin moverse</th><th class="n" data-field="litros_total" data-sort="litros_total">Litros (est.)</th><th class="n" data-field="km_por_litro" data-sort="km_por_litro">km/L (est.)</th><th class="n" data-field="vel_max" data-sort="vel_max">Vel. máx.</th><th>A revisar</th></tr></thead>
+    <thead><tr><th data-field="camion" data-sort="camion">Camión</th><th class="n" data-field="km" data-sort="km">Km</th><th class="n" data-field="horas_motor" data-sort="horas_motor">Horas de motor</th><th class="n" data-field="pct_ralenti" data-sort="pct_ralenti">% ralentí</th><th class="n" data-field="horas_ralenti_largo" data-sort="horas_ralenti_largo">Encendido quieto 10+ min (h)</th><th class="n" data-field="horas_paradas_fuera" data-sort="horas_paradas_fuera">Parado fuera de geocerca (h)</th><th class="n" data-field="dias_trabajados" data-sort="dias_trabajados">Días trabajados</th><th class="n" data-field="dias_habiles_parado" data-sort="dias_habiles_parado">Días hábiles sin moverse</th><th class="n" data-field="litros_total" data-sort="litros_total">Litros (est.)</th><th class="n" data-field="km_por_litro" data-sort="km_por_litro">km/L (est.)</th><th class="n" data-field="vel_max" data-sort="vel_max">Vel. máx.</th><th>A revisar</th></tr></thead>
     <tbody data-draw="cam-rows"></tbody>
   </table>
   </div>
@@ -508,6 +541,44 @@ for (const b of document.querySelectorAll('[data-preset]')) b.addEventListener('
   dash.setParams({desde: desde < lim[0] ? lim[0] : desde, hasta});
 });
 for (const b of document.querySelectorAll('#ka-reset')) b.addEventListener('click', () => dash.resetParams());
+document.getElementById('ka-pdf').addEventListener('click', () => window.print());
+// Excel con lo que se ve (mismos filtros). La librería se carga solo al pedir la descarga.
+window.kaXlsx = () => window.XLSX ? Promise.resolve(window.XLSX) : new Promise((ok, mal) => {
+  const t = document.createElement('script'); t.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+  t.onload = () => ok(window.XLSX); t.onerror = () => mal(new Error('No se pudo cargar el generador de Excel.')); document.head.appendChild(t);
+});
+window.kaLibro = (XLSX) => {
+  const p = dash.params(), get = (id) => { const r = dash.data(id); return r.status === 'ok' ? r.data : []; };
+  const num = (k, v) => (typeof v === 'string' && v !== '' && k !== 'fecha' && k !== 'camion' && !isNaN(v)) ? +v : v;
+  const hoja = (rows, cols) => XLSX.utils.json_to_sheet(rows.map((r) => Object.fromEntries(cols.map(([k, t]) => [t, num(k, r[k])]))), {header: cols.map((c) => c[1])});
+  const set = window.kaSet(get('geocercas_camion'), p);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ['Maqsat · Tablero de actividad'], [],
+    ['Desde', p.desde], ['Hasta', p.hasta], ['Geocerca', p.geocerca || 'Todas'], ['Camión', p.camion || 'Todos'],
+    ['Días', p.dias === 'habiles' ? 'Lunes a viernes' : p.dias === 'finde' ? 'Sábado y domingo' : 'Todos'],
+    ['Supuesto rendimiento andando (km/L)', +p.kml || 2.5], ['Supuesto consumo en ralentí (L/h)', +p.lph || 2.5], [],
+    ['IMPORTANTE: los litros y el km/L son ESTIMACIONES calculadas con los supuestos de arriba; los camiones no tienen sensor de combustible.']]), 'Filtros');
+  const tot = [['km', 'Km'], ['horas_motor', 'Horas de motor'], ['horas_ralenti', 'Horas ralentí'], ['pct_ralenti', '% ralentí'], ['horas_ralenti_largo', 'Encendido quieto 10+ min (h)'],
+    ['horas_paradas_fuera', 'Parado fuera de geocerca (h)'], ['litros_total', 'Litros total (est.)'], ['litros_estimados', 'Litros ralentí (est.)'], ['km_por_litro', 'km/L (est.)']];
+  XLSX.utils.book_append_sheet(wb, hoja(get('resumen'), [['periodo', 'Período'], ['desde', 'Desde'], ['hasta', 'Hasta'], ...tot, ['camiones_activos', 'Camiones activos']]), 'Resumen');
+  XLSX.utils.book_append_sheet(wb, hoja(get('por_camion').slice().sort((a, b) => d3.ascending(a.camion, b.camion)), [['camion', 'Camión'], ['frente', 'Frente'], ...tot,
+    ['dias_trabajados', 'Días trabajados'], ['dias_habiles_parado', 'Días hábiles sin moverse'], ['vel_max', 'Vel. máx. (km/h)']]), 'Por camión');
+  XLSX.utils.book_append_sheet(wb, hoja(get('por_dia'), [['fecha', 'Fecha'], ...tot, ['camiones_activos', 'Camiones activos']]), 'Por día');
+  XLSX.utils.book_append_sheet(wb, hoja(window.kaPick(get('diario'), p, p.desde, p.hasta, set).slice().sort((a, b) => d3.ascending(a.fecha, b.fecha) || d3.ascending(a.camion, b.camion)),
+    [['fecha', 'Fecha'], ['camion', 'Camión'], ['frente', 'Frente'], ['km', 'Km'], ['vel_max', 'Vel. máx.'], ['horas_motor', 'Horas de motor'], ['horas_movimiento', 'Horas en movimiento'],
+     ['horas_ralenti', 'Horas ralentí'], ['horas_ralenti_largo', 'Encendido quieto 10+ min (h)'], ['paradas_fuera', 'Paradas fuera de geocerca'], ['horas_paradas_fuera', 'Horas paradas fuera de geocerca']]), 'Diario por camión');
+  XLSX.utils.book_append_sheet(wb, hoja(get('geocercas').slice().sort((a, b) => b.horas - a.horas), [['geocerca', 'Geocerca'], ['horas', 'Horas'], ['camiones', 'Camiones'], ['dias_con_visita', 'Días con visitas']]), 'Geocercas');
+  XLSX.utils.book_append_sheet(wb, hoja(get('estado_equipos').filter((r) => (!set || set.has(r.camion)) && (!p.camion || r.camion === p.camion)),
+    [['camion', 'Camión'], ['frente', 'Frente'], ['ultimo_reporte', 'Último reporte'], ['horas_sin_reportar', 'Horas sin reportar'], ['actualizado', 'Estado al']]), 'Equipos');
+  return {wb, nombre: `actividad-flota_${p.desde}_a_${p.hasta}${p.geocerca ? '_' + p.geocerca.replace(/\W+/g, '-') : ''}${p.camion ? '_' + p.camion : ''}.xlsx`};
+};
+document.getElementById('ka-xls').addEventListener('click', async (ev) => {
+  const b = ev.currentTarget, txt = b.textContent; b.disabled = true; b.textContent = 'Generando…';
+  try { const XLSX = await window.kaXlsx(), {wb, nombre} = window.kaLibro(XLSX); XLSX.writeFile(wb, nombre); }
+  catch (e) { console.error(e); alert('No se pudo generar el Excel. Probá de nuevo.'); }
+  finally { b.disabled = false; b.textContent = txt; }
+});
 }
 </script>
 
@@ -724,8 +795,18 @@ dash.draw('cam-rows', (tb) => {
     if (d.pct_ralenti >= 35 && d.horas_motor >= 5) obs.push('ralentí alto');
     if (d.horas_ralenti_largo >= 3) obs.push('mucho tiempo encendido quieto');
     if (d.vel_max >= 100) obs.push('superó 100 km/h');
-    td(tr, d.camion); td(tr, d.frente); td(tr, N(d.km), 'n'); td(tr, N(d.horas_motor), 'n'); td(tr, d.horas_motor ? d.pct_ralenti + '%' : '—', 'n');
-    td(tr, D(d.horas_ralenti_largo), 'n'); td(tr, N(d.horas_paradas_fuera), 'n'); td(tr, d.dias_trabajados, 'n'); td(tr, d.dias_habiles_parado, 'n'); td(tr, '≈ ' + N(d.litros_total), 'n'); td(tr, d.km_por_litro ? window.kaLoc.format(',.2f')(d.km_por_litro) : '—', 'n'); td(tr, d.vel_max + ' km/h', 'n'); td(tr, obs.join('; '), 'obs');
+    const c0 = td(tr, ''), dot = document.createElement('i'), fr = document.createElement('span');
+    dot.className = 'ka-sw'; dot.style.background = window.kaCol(d.frente); fr.className = 'ka-fr'; fr.textContent = d.frente;
+    c0.append(dot, document.createTextNode(d.camion), fr);
+    const mal = (cond) => 'n' + (cond ? ' ka-bad' : '');
+    td(tr, N(d.km), 'n'); td(tr, N(d.horas_motor), 'n');
+    td(tr, d.horas_motor ? d.pct_ralenti + '%' : '—', mal(d.pct_ralenti >= 35 && d.horas_motor >= 5));
+    td(tr, D(d.horas_ralenti_largo), mal(d.horas_ralenti_largo >= 3)); td(tr, N(d.horas_paradas_fuera), 'n');
+    td(tr, d.dias_trabajados, mal(d.dias_trabajados === 0)); td(tr, d.dias_habiles_parado, mal(d.dias_habiles_parado >= 3));
+    td(tr, '≈ ' + N(d.litros_total), 'n'); td(tr, d.km_por_litro ? window.kaLoc.format(',.2f')(d.km_por_litro) : '—', 'n');
+    td(tr, d.vel_max + ' km/h', mal(d.vel_max >= 100));
+    const co = td(tr, '', 'obs');
+    for (const o of obs) { const e = document.createElement('span'); e.className = 'ka-chip'; e.textContent = o; co.appendChild(e); }
     tr.addEventListener('click', () => window.kaPickCamion(d.camion));
     return tr;
   }));
