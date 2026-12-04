@@ -4,50 +4,109 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maqsat · Tablero de actividad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <style>
+/* ===== Colores: marca Maqsat (gris #2b2c36, rojo #c00116) ===== */
 :root{
   color-scheme:light dark;
-  --color-bg:#ffffff;--color-panel:#f5f5f3;--color-fg:#1f1f1e;--color-fg-muted:#6b6a66;--color-border-line:#e2e1dc;
-  --color-ok:#2e8b57;--color-bad:#c4412b;--color-warn:#d18b1f;
-  --cds-text-secondary:#6b6a66;--cds-surface-popover:#ffffff;--cds-border:#dcdbd6;--cds-shadow-popover:0 4px 16px rgba(0,0,0,.12);
-  --cds-chart-grid:#ecebe7;--cds-chart-status-critical:#c4412b;--cds-chart-muted:#a9a7a0;
-  --cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-xl:28px;
-  --cds-pad-sm:8px;--cds-pad-md:12px;--cds-pad-lg:16px;--cds-radius:8px;
+  --ka-brand:#2b2c36;--ka-red:#c00116;
+  --color-bg:#f2f3f5;--color-card:#ffffff;--color-panel:#f4f5f7;--color-fg:#1d1e24;--color-fg-muted:#676873;--color-border-line:#e3e4e8;
+  --color-ok:#1f8a52;--color-bad:#c4412b;--color-warn:#d18b1f;
+  --ka-accent-line:#2f6fdb;--ka-accent-soft:rgba(47,111,219,.14);
+  --ka-shadow:0 1px 2px rgba(20,22,30,.05),0 4px 14px rgba(20,22,30,.05);
+  --cds-text-secondary:#676873;--cds-surface-popover:#ffffff;--cds-border:#dcdde2;--cds-shadow-popover:0 6px 20px rgba(0,0,0,.14);
+  --cds-chart-grid:#eceef1;--cds-chart-status-critical:#c4412b;--cds-chart-muted:#a6a8b1;
+  --cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-xl:20px;
+  --cds-pad-sm:8px;--cds-pad-md:12px;--cds-pad-lg:16px;--cds-radius:10px;
   --cds-font-size-title:28px;--cds-font-size-heading:18px;--cds-font-size-body:15px;--cds-font-size-caption:13px;--cds-font-weight-medium:600;
-  --font-anthropic-serif:Georgia,'Times New Roman',serif;
+  --ka-font:'Titillium Web',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-anthropic-serif:var(--ka-font);
 }
 @media (prefers-color-scheme:dark){:root{
-  --color-bg:#1c1c1b;--color-panel:#262625;--color-fg:#ecebe7;--color-fg-muted:#a3a29c;--color-border-line:#3a3a38;
+  --color-bg:#15161a;--color-card:#1f2026;--color-panel:#272830;--color-fg:#ecedf0;--color-fg-muted:#9d9fa9;--color-border-line:#2f3039;
   --color-ok:#5cc28a;--color-bad:#ef6f5a;--color-warn:#e8a840;
-  --cds-text-secondary:#a3a29c;--cds-surface-popover:#2c2c2b;--cds-border:#444442;--cds-shadow-popover:0 4px 16px rgba(0,0,0,.5);
-  --cds-chart-grid:#333331;--cds-chart-muted:#6f6e69;
+  --ka-accent-line:#6c9cf0;--ka-accent-soft:rgba(108,156,240,.16);
+  --ka-shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
+  --cds-text-secondary:#9d9fa9;--cds-surface-popover:#2a2b33;--cds-border:#3b3c46;--cds-shadow-popover:0 6px 20px rgba(0,0,0,.5);
+  --cds-chart-grid:#2c2d35;--cds-chart-muted:#5f616c;
 }}
-html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font:var(--cds-font-size-body)/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
-body{padding:24px 20px 60px}
-.ka{margin:0 auto}
-html .ka{max-width:1280px}
-/* Indicadores: los 7 en una fila; en pantallas angostas se acomodan solos */
-html .ka-tiles{grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
-html .ka-tiles .ka-card{padding:12px 14px;display:flex;flex-direction:column}
-html .ka-tiles .ka-card>.ka-muted{min-height:2.6em;line-height:1.3}
-html .ka-tiles .ka-num{font-size:clamp(17px,1.6vw,24px);white-space:nowrap}
-@media print{html .ka-tiles .ka-num{font-size:19px}}
-html .ka-tiles .ka-sub{line-height:1.35}
-@media (max-width:1050px){html .ka-tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
-.ka-brand{font-size:var(--cds-font-size-caption);letter-spacing:.06em;text-transform:uppercase;color:var(--color-fg-muted);margin:0 0 4px!important}
-.dash-select{font:inherit;font-size:var(--cds-font-size-body);color:var(--color-fg);background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:5px 8px;max-width:260px}
+html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font:var(--cds-font-size-body)/1.45 var(--ka-font)}
+body{padding:0 20px 60px}
 a{color:inherit}
 summary{cursor:pointer}
+/* ===== Estructura ===== */
+html .ka{max-width:1320px;margin:0 auto;gap:18px}
+html .ka h2{font-size:19px;font-weight:700;letter-spacing:.01em}
+html .ka .ka-help{margin-bottom:12px!important}
+/* Barra superior */
+.ka-topbar{margin-top:16px;padding:14px 22px;background:var(--ka-brand);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-radius:14px;border-bottom:3px solid var(--ka-red);box-shadow:var(--ka-shadow)}
+.ka-brandrow{display:flex;align-items:center;gap:16px}
+.ka-logo{height:30px;display:block}
+.ka-logo-txt{font-weight:700;font-size:22px;letter-spacing:.08em;color:var(--ka-red)}
+.ka-sep{width:1px;height:34px;background:rgba(255,255,255,.25)}
+html .ka .ka-app-name{font-family:var(--ka-font);font-size:20px;font-weight:600;margin:0;line-height:1.2;color:#fff}
+.ka-app-sub{font-size:13px;color:rgba(255,255,255,.7)}
+.ka-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ka-act{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:6px 12px;cursor:pointer}
+.ka-act:hover{background:rgba(255,255,255,.16)}
+.ka-act:disabled{opacity:.6;cursor:default}
+.ka-act svg,.ka-ico{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* Filtros */
+html .ka .ka-bar{background:var(--color-card);border:1px solid var(--color-border-line);border-radius:12px;box-shadow:var(--ka-shadow);padding:12px 16px}
+html .ka #ka-filtros{top:8px}
+html .ka .ka-f input,.dash-select{font:inherit;font-size:14px;color:var(--color-fg);background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:8px;padding:6px 9px;max-width:260px}
+html .ka .ka-btn{background:var(--color-panel);font-size:12.5px}
+html .ka .ka-btn:hover{border-color:var(--ka-red)}
+/* Frase de resumen */
+html .ka .ka-lead{font-size:16px;border-left:4px solid var(--ka-red);background:var(--color-card);box-shadow:var(--ka-shadow);padding:12px 16px;border-radius:0 12px 12px 0}
+/* Indicadores */
+html .ka-tiles{grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+html .ka-tiles .ka-card{background:var(--color-card);border:1px solid var(--color-border-line);border-radius:12px;box-shadow:var(--ka-shadow);padding:12px 14px;display:flex;flex-direction:column}
+html .ka-tiles .ka-card>.ka-muted{display:flex;gap:6px;align-items:flex-start;min-height:2.7em;line-height:1.3;font-size:12.5px}
+html .ka-tiles .ka-ico{color:var(--ka-red);margin-top:1px}
+html .ka-tiles .ka-num{font-family:var(--ka-font);font-weight:700;font-size:clamp(18px,1.65vw,25px);white-space:nowrap;margin-top:2px}
+html .ka-tiles .ka-sub{line-height:1.35;font-size:12px}
+.ka-spark{height:26px;margin-top:6px}
+.ka-spark svg{display:block}
+@media (max-width:1100px){html .ka-tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+/* Pestañas */
+.ka-tabs{display:flex;gap:4px;border-bottom:1px solid var(--color-border-line);overflow-x:auto;margin-top:4px}
+.ka-tabs button{font:inherit;font-size:15px;font-weight:600;color:var(--color-fg-muted);background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;cursor:pointer;white-space:nowrap}
+.ka-tabs button:hover{color:var(--color-fg)}
+.ka-tabs button[aria-selected="true"]{color:var(--color-fg);border-bottom-color:var(--ka-red)}
+.ka-off{display:none!important}
+/* Tarjetas de cada sección */
+html .ka > section[data-tab]:not(.ka-two),html .ka .ka-two > div,html .ka > details{background:var(--color-card);border:1px solid var(--color-border-line);border-radius:14px;box-shadow:var(--ka-shadow);padding:18px 20px}
+html .ka .ka-two{gap:18px}
+html .ka > details{padding:14px 20px}
+html .ka .ka-warn{background:var(--color-panel);border-radius:0 10px 10px 0}
+/* Tabla por camión */
+.ka td.obs{white-space:normal;min-width:230px}
+.ka th{white-space:normal;vertical-align:bottom;line-height:1.25;max-width:110px}
+.ka td{vertical-align:middle}
+html .ka thead th{border-bottom:2px solid var(--color-border-line)}
+#ka-cam-tabla tbody tr:nth-child(even){background:var(--color-panel)}
+.ka td.ka-bad{font-weight:600}
+.ka-fr{color:var(--color-fg-muted);font-size:11px;margin-left:6px}
+.ka-chip{display:inline-block;margin:1px 4px 1px 0;padding:1px 8px;border-radius:999px;font-size:11px;white-space:nowrap;color:var(--color-bad);background:color-mix(in srgb,var(--color-bad) 14%,transparent)}
+.ka-brand{font-size:var(--cds-font-size-caption);letter-spacing:.06em;text-transform:uppercase;color:var(--color-fg-muted);margin:0 0 4px!important}
 .ka-locked .ka{display:none}
 .ka-printing .ka{width:1000px;max-width:none}
+/* ===== Impresión ===== */
 @page{size:A4 landscape;margin:10mm}
 @media print{
-  :root{color-scheme:light;--color-bg:#fff;--color-panel:#f3f3f1;--color-fg:#111;--color-fg-muted:#555;--color-border-line:#d8d7d2;
-    --color-ok:#1f7a48;--color-bad:#b3361f;--cds-text-secondary:#555;--cds-chart-grid:#e6e5e0;--cds-chart-muted:#9a988f}
+  :root{color-scheme:light;--color-bg:#fff;--color-card:#fff;--color-panel:#f4f5f7;--color-fg:#111;--color-fg-muted:#555;--color-border-line:#d8d9de;
+    --color-ok:#1f7a48;--color-bad:#b3361f;--cds-text-secondary:#555;--cds-chart-grid:#e6e7ea;--cds-chart-muted:#9a9ca5;--ka-shadow:none;
+    --ka-accent-line:#2f6fdb;--ka-accent-soft:rgba(47,111,219,.14)}
   html,body{background:#fff;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{padding:0}
-  .ka{width:1000px;max-width:none;gap:16px}
+  html .ka{width:1000px;max-width:none;gap:12px}
+  html .ka > .ka-topbar{margin:0;padding:10px 16px}
+  .ka-actions,.ka-tabs{display:none!important}
+  html .ka #ka-filtros{position:static}
   #ka-filtros input,#ka-filtros select{border:0;background:none;padding:0;appearance:none}
   #ka-filtros .ka-f:has(.ka-presets),#ka-comb .ka-bar,#ka-reporte .ka-bar,.ka-tip{display:none!important}
   .ka-card,.ka-two>div,#ka-diario,#ka-comb,#ka-geo,#ka-en-geo,#ka-reporte,.ka-lead{break-inside:avoid}
@@ -55,28 +114,33 @@ summary{cursor:pointer}
   .ka-scroll{overflow:visible}
   .ka table{font-size:10px}
   .ka th,.ka td{padding:4px 5px}
+  html .ka-tiles .ka-num{font-size:19px}
 }
-/* Copia oculta que se usa para armar el PDF (la pantalla no cambia): colores claros */
-.ka-pdf-host{position:fixed;left:-30000px;top:0;pointer-events:none;color-scheme:light;background:#fff;color:#111;
-  --color-bg:#fff;--color-panel:#f3f3f1;--color-fg:#111;--color-fg-muted:#555;--color-border-line:#d8d7d2;
-  --color-ok:#1f7a48;--color-bad:#b3361f;--cds-text-secondary:#555;--cds-chart-grid:#e6e5e0;--cds-chart-muted:#9a988f;--cds-surface-popover:#fff}
-.ka-pdf-host .ka{max-width:none;gap:16px;background:#fff}
+/* ===== Copia oculta para armar el PDF (la pantalla no cambia): colores claros ===== */
+.ka-pdf-host{position:fixed;left:-30000px;top:0;pointer-events:none;color-scheme:light;background:#f2f3f5;color:#111;padding:0 20px;
+  font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;--ka-font:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  --color-bg:#f2f3f5;--color-card:#fff;--color-panel:#f4f5f7;--color-fg:#111;--color-fg-muted:#555;--color-border-line:#dcdde2;
+  --color-ok:#1f7a48;--color-bad:#b3361f;--cds-text-secondary:#555;--cds-chart-grid:#e6e7ea;--cds-chart-muted:#9a9ca5;--cds-surface-popover:#fff;
+  --ka-accent-line:#2f6fdb;--ka-accent-soft:rgba(47,111,219,.14);--ka-shadow:none}
+html .ka-pdf-host .ka{max-width:none}
 .ka-pdf-host .ka-scroll{overflow:visible}
 .ka-pdf-host .ka-tip{display:none!important}
+.ka-pdf-filtros{margin:0;font-size:13px;color:var(--color-fg-muted)}
 #ka-pdf-aviso{position:fixed;right:16px;bottom:16px;z-index:50;background:var(--cds-surface-popover);color:var(--color-fg);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:10px 14px;font-size:var(--cds-font-size-caption)}
-#ka-login{max-width:340px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px;background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:28px}
-#ka-login h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:26px;margin:0 0 4px}
+/* ===== Pantalla de contraseña ===== */
+#ka-login{max-width:360px;margin:12vh auto 0;display:flex;flex-direction:column;gap:14px;background:var(--color-card);border:1px solid var(--color-border-line);border-top:4px solid var(--ka-red);border-radius:14px;box-shadow:var(--ka-shadow);padding:28px}
+#ka-login h1{font-family:var(--ka-font);font-weight:700;font-size:26px;margin:0 0 4px}
 #ka-login label{display:flex;flex-direction:column;gap:4px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
-#ka-login input{font:inherit;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:8px 10px}
-#ka-login button{font:inherit;font-weight:600;color:#fff;background:#2f6fdb;border:0;border-radius:var(--cds-radius);padding:9px;cursor:pointer}
+#ka-login input{font:inherit;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:8px;padding:9px 11px}
+#ka-login button{font:inherit;font-weight:700;color:#fff;background:var(--ka-red);border:0;border-radius:8px;padding:10px;cursor:pointer}
 #ka-login button:disabled{opacity:.6;cursor:default}
 .ka-login-msg{margin:0;min-height:1.2em;font-size:var(--cds-font-size-caption);color:var(--color-bad)}
 </style>
 <script>
-// Motor mínimo del tablero: parámetros (en la URL), datos CSV, cálculos y dibujos.
+// Motor mínimo del tablero: parámetros (en la URL), datos cifrados, cálculos, dibujos y pestañas.
 window.dash = (() => {
   const colors = ['#2f6fdb', '#e8833a', '#2e9e6a', '#8a63d2'];
-  const defaults = {desde: '2026-11-03', hasta: '2026-12-02', geocerca: '', camion: '', dias: '', umbral: 24, kml: 2.5, lph: 2.5};
+  const defaults = {desde: '2026-11-03', hasta: '2026-12-02', geocerca: '', camion: '', dias: '', umbral: 24, kml: 2.5, lph: 2.5, tab: 'resumen'};
   const numeric = ['umbral', 'kml', 'lph'];
   const datasets = {diario: 'datos/diario.enc', geocercas_camion: 'datos/geocercas_camion.enc', estado_equipos: 'datos/estado_equipos.enc'};
   // Datos cifrados: sal(16) + iv(16) + AES-256-CBC, clave PBKDF2-SHA256 250.000 iteraciones (ver herramientas/cifrar.ps1).
@@ -100,9 +164,15 @@ window.dash = (() => {
     for (const [k, v] of Object.entries(params)) if (String(v) !== String(defaults[k])) q.set(k, v);
     history.replaceState(null, '', q.toString() ? '#' + q : location.pathname + location.search);
   };
-  const runDraw = (name) => {
+  const drawIn = (root, name) => {
     const fn = draws.get(name); if (!fn) return;
-    for (const el of document.querySelectorAll(`[data-draw="${name}"]`)) { try { fn(el); } catch (e) { console.error(name, e); } }
+    for (const el of root.querySelectorAll(`[data-draw="${name}"]`)) { if (el.closest('.ka-pdf-host') && root === document) continue; try { fn(el); } catch (e) { console.error(name, e); } }
+  };
+  // Pestañas: muestra solo las secciones de la pestaña elegida (al imprimir, todas).
+  const tabs = () => {
+    const todas = document.documentElement.classList.contains('ka-printing');
+    for (const el of document.querySelectorAll('.ka [data-tab]')) if (!el.closest('.ka-pdf-host')) el.classList.toggle('ka-off', !todas && el.dataset.tab !== params.tab);
+    for (const b of document.querySelectorAll('[data-tab-btn]')) b.setAttribute('aria-selected', String(b.dataset.tabBtn === params.tab));
   };
   const refresh = () => {
     if (!ready) return;
@@ -111,19 +181,22 @@ window.dash = (() => {
       if (inp.some((x) => !x || x.status !== 'ok')) { store[c.name] = {status: inp.some((x) => x && x.status === 'error') ? 'error' : 'loading'}; continue; }
       try { store[c.name] = {status: 'ok', data: c.fn(...inp.map((x) => x.data))}; } catch (e) { console.error(c.name, e); store[c.name] = {status: 'error'}; }
     }
-    for (const name of draws.keys()) runDraw(name);
+    tabs();
+    for (const name of draws.keys()) drawIn(document, name);
     for (const cb of listeners) { try { cb(); } catch (e) { console.error(e); } }
   };
   const api = {
     colors,
     params: () => ({...params}),
     setParams(o) { params = {...params, ...o}; writeHash(); refresh(); },
-    resetParams() { params = {...defaults}; writeHash(); refresh(); },
+    resetParams() { params = {...defaults, tab: params.tab}; writeHash(); refresh(); },
     data: (id) => store[id] || {status: 'loading'},
     calc(name, def) { calcs.push({name, ...def}); refresh(); },
-    draw(name, fn) { if (fn) draws.set(name, fn); if (ready) runDraw(name); },
+    draw(name, fn) { if (fn) draws.set(name, fn); if (ready) drawIn(document, name); },
+    redrawIn(root) { for (const name of draws.keys()) drawIn(root, name); },
     onData(cb) { listeners.push(cb); }
   };
+  document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-tab-btn]'); if (b) api.setParams({tab: b.dataset.tabBtn}); });
   let crudos = null;
   const abrir = async (clave) => {
     crudos = crudos || await Promise.all(Object.entries(datasets).map(([id, url]) => fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then((b) => [id, b])));
@@ -150,7 +223,7 @@ window.dash = (() => {
   document.documentElement.classList.add('ka-locked');
   document.addEventListener('DOMContentLoaded', load);
   let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(refresh, 150); });
-  // Para el PDF: redibujar los gráficos al ancho de la hoja antes de imprimir y volver después.
+  // Imprimir: todas las pestañas y los gráficos al ancho de la hoja; después vuelve.
   window.addEventListener('beforeprint', () => { document.documentElement.classList.add('ka-printing'); for (const d of document.querySelectorAll('details')) d.open = true; refresh(); });
   window.addEventListener('afterprint', () => { document.documentElement.classList.remove('ka-printing'); refresh(); });
   window.addEventListener('hashchange', () => { params = {...defaults, ...fromHash()}; refresh(); });
@@ -209,10 +282,20 @@ window.dash = (() => {
 
 <div class="ka" data-read lang="es-UY">
 
-<header id="ka-top">
-  <p class="ka-brand">Maqsat · Rastreo satelital</p>
-  <h1>Flota Kralys · Control de flota</h1>
-  <p class="ka-muted">Datos de la plataforma Maqsat (GPS Teltonika) del grupo Kralys, 29 camiones. Historial día por día desde que empezaron a reportar los equipos. Elegí fechas, una geocerca o un camión y todo el tablero se recalcula. <span data-draw="actualizado"></span></p>
+<header id="ka-top" class="ka-topbar">
+  <div class="ka-brandrow">
+    <img class="ka-logo" src="logo-maqsat.svg" alt="Maqsat" onerror="this.outerHTML='<b class=&quot;ka-logo-txt&quot;>MAQSAT</b>'">
+    <span class="ka-sep" aria-hidden="true"></span>
+    <div>
+      <h1 class="ka-app-name">Tablero de actividad</h1>
+      <div class="ka-app-sub">Flota Kralys · 29 camiones · <span data-draw="actualizado"></span></div>
+    </div>
+  </div>
+  <div class="ka-actions">
+    <button type="button" class="ka-act" id="ka-xls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Excel</button>
+    <button type="button" class="ka-act" id="ka-pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button>
+    <button type="button" class="ka-act" id="ka-print"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5v-7h14v7h-2M8 14h8v6H8z"/></svg>Imprimir</button>
+  </div>
 </header>
 
 <section id="ka-filtros" class="ka-bar" aria-label="Filtros">
@@ -231,41 +314,42 @@ window.dash = (() => {
       <button type="button" class="ka-btn" id="ka-reset">Limpiar filtros</button>
     </div>
   </div>
-  <div class="ka-f">Descargar
-    <div class="ka-presets">
-      <button type="button" class="ka-btn ka-dl" id="ka-xls">Excel</button>
-      <button type="button" class="ka-btn ka-dl" id="ka-pdf">PDF</button>
-      <button type="button" class="ka-btn ka-dl" id="ka-print">Imprimir</button>
-    </div>
-  </div>
 </section>
 
 <p class="ka-lead" id="ka-resumen" data-draw="lead">—</p>
 
 <section id="ka-kpis" class="ka-tiles">
-  <div class="ka-card"><div class="ka-muted">Kilómetros</div><div class="ka-num" data-draw="t-km">—</div><div class="ka-sub" data-draw="d-km"></div></div>
-  <div class="ka-card"><div class="ka-muted">Horas de motor</div><div class="ka-num" data-draw="t-motor">—</div><div class="ka-sub" data-draw="d-motor"></div></div>
-  <div class="ka-card"><div class="ka-muted">Ralentí (encendido y quieto)</div><div class="ka-num" data-draw="t-ral">—</div><div class="ka-sub" data-draw="d-ral"></div></div>
-  <div class="ka-card"><div class="ka-muted">Encendido sin moverse 10+ min</div><div class="ka-num" data-draw="t-rl">—</div><div class="ka-sub" data-draw="d-rl"></div></div>
-  <div class="ka-card"><div class="ka-muted">Parado fuera de geocerca</div><div class="ka-num" data-draw="t-par">—</div><div class="ka-sub" data-draw="d-par"></div></div>
-  <div class="ka-card"><div class="ka-muted">Combustible total (ESTIMADO)</div><div class="ka-num" data-draw="t-lit">—</div><div class="ka-sub" data-draw="d-lit"></div></div>
-  <div class="ka-card"><div class="ka-muted">Rendimiento (ESTIMADO)</div><div class="ka-num" data-draw="t-kml">—</div><div class="ka-sub" data-draw="d-kml"></div></div>
+  <div class="ka-card"><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20 9.5 4M19 20 14.5 4M12 6v2.5M12 11v2.5M12 16v2.5"/></svg>Kilómetros</div><div class="ka-num" data-draw="t-km">—</div><div class="ka-spark" data-draw="sp-km" aria-hidden="true"></div><div class="ka-sub" data-draw="d-km"></div></div>
+  <div class="ka-card"><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 13l3.5-3M9.5 3.5h5"/></svg>Horas de motor</div><div class="ka-num" data-draw="t-motor">—</div><div class="ka-spark" data-draw="sp-motor" aria-hidden="true"></div><div class="ka-sub" data-draw="d-motor"></div></div>
+  <div class="ka-card"><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5.5 8 4.5 8 8.5s-8 3-8 8.5M16 3.5c0 5.5-8 4.5-8 8.5s8 3 8 8.5"/></svg>Ralentí (encendido y quieto)</div><div class="ka-num" data-draw="t-ral">—</div><div class="ka-spark" data-draw="sp-ral" aria-hidden="true"></div><div class="ka-sub" data-draw="d-ral"></div></div>
+  <div class="ka-card"><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/></svg>Encendido sin moverse 10+ min</div><div class="ka-num" data-draw="t-rl">—</div><div class="ka-spark" data-draw="sp-rl" aria-hidden="true"></div><div class="ka-sub" data-draw="d-rl"></div></div>
+  <div class="ka-card"><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.8-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.2 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg>Parado fuera de geocerca</div><div class="ka-num" data-draw="t-par">—</div><div class="ka-spark" data-draw="sp-par" aria-hidden="true"></div><div class="ka-sub" data-draw="d-par"></div></div>
+  <div class="ka-card"><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5s6 6.3 6 10.7a6 6 0 0 1-12 0c0-4.4 6-10.7 6-10.7z"/></svg>Combustible total (ESTIMADO)</div><div class="ka-num" data-draw="t-lit">—</div><div class="ka-spark" data-draw="sp-lit" aria-hidden="true"></div><div class="ka-sub" data-draw="d-lit"></div></div>
+  <div class="ka-card"><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5a8 8 0 1 1 16 0M12 16.5l4-5"/></svg>Rendimiento (ESTIMADO)</div><div class="ka-num" data-draw="t-kml">—</div><div class="ka-spark" data-draw="sp-kml" aria-hidden="true"></div><div class="ka-sub" data-draw="d-kml"></div></div>
 </section>
 
-<section id="ka-diario">
+<nav class="ka-tabs" role="tablist" aria-label="Secciones">
+  <button type="button" role="tab" data-tab-btn="resumen">Resumen</button>
+  <button type="button" role="tab" data-tab-btn="camiones">Camiones</button>
+  <button type="button" role="tab" data-tab-btn="geocercas">Geocercas</button>
+  <button type="button" role="tab" data-tab-btn="combustible">Combustible</button>
+  <button type="button" role="tab" data-tab-btn="equipos">Equipos</button>
+</nav>
+
+<section id="ka-diario" data-tab="resumen">
   <h2>Actividad día por día</h2>
   <p class="ka-help"><b>Cómo leerlo:</b> cada barra es un día; la altura son las horas de motor de los camiones filtrados. <b>Azul</b> = en movimiento, <b>naranja</b> = ralentí. Pasá el mouse para ver km y camiones activos.</p>
   <div class="ka-legend"><span><i class="ka-sw" data-draw="sw0"></i>En movimiento</span><span><i class="ka-sw" data-draw="sw1"></i>Ralentí</span></div>
   <div class="ka-chart" id="ka-dia-chart" data-source="por_dia" data-draw="dia-chart"></div>
 </section>
 
-<section id="ka-mapa-calor">
+<section id="ka-mapa-calor" data-tab="resumen">
   <h2>Qué días trabajó cada camión</h2>
   <p class="ka-help"><b>Cómo leerlo:</b> cada casillero son las horas de motor de ese camión ese día; más oscuro = más horas, vacío = no encendió. Las columnas sombreadas son fines de semana. Tocá un camión para filtrarlo.</p>
   <div class="ka-chart ka-scroll" id="ka-heat" data-source="diario geocercas_camion" data-draw="heat"></div>
 </section>
 
-<section class="ka-two">
+<section class="ka-two" data-tab="camiones">
   <div id="ka-km">
     <h2>Kilómetros por camión</h2>
     <p class="ka-help">Color por frente. Tocá una barra para ver solo ese camión.</p>
@@ -279,7 +363,7 @@ window.dash = (() => {
   </div>
 </section>
 
-<section class="ka-two">
+<section class="ka-two" data-tab="camiones">
   <div id="ka-rl">
     <h2>Encendido sin moverse 10 min o más</h2>
     <p class="ka-help">Esperas con el motor prendido que podrían hacerse apagado. Horas por camión.</p>
@@ -292,7 +376,7 @@ window.dash = (() => {
   </div>
 </section>
 
-<section id="ka-comb">
+<section id="ka-comb" data-tab="combustible">
   <h2>Combustible estimado por camión</h2>
   <p class="ka-warn">Los camiones no tienen sensor de combustible: estos litros son una <b>estimación</b> con los supuestos de abajo, no una medición. Como el consumo andando es un supuesto igual para todos, las diferencias de rendimiento entre camiones vienen del tiempo en ralentí. Con las cargas reales de gasoil de cada camión se puede calcular el rendimiento real.</p>
   <div class="ka-bar" style="position:static;margin:var(--cds-gap-sm) 0">
@@ -303,19 +387,19 @@ window.dash = (() => {
   <div class="ka-chart" id="ka-comb-chart" data-draw="comb-chart"></div>
 </section>
 
-<section id="ka-geo">
+<section id="ka-geo" data-tab="geocercas">
   <h2>Tiempo dentro de cada geocerca</h2>
   <p class="ka-help">Horas sumadas de los camiones filtrados dentro de cada geocerca (incluye noches). Responde a fechas, días y camión. <b>Tocá una geocerca</b> para filtrar todo el tablero a los camiones que pasaron por ella.</p>
   <div class="ka-chart" id="ka-geo-chart" data-source="geocercas" data-draw="geo-chart"></div>
 </section>
 
-<section id="ka-en-geo" hidden>
+<section id="ka-en-geo" data-tab="geocercas" hidden>
   <h2>Camiones que estuvieron en <span data-draw="geo-nombre">—</span></h2>
   <p class="ka-help">Horas que cada camión pasó dentro de la geocerca en el período. El resto del tablero muestra la actividad completa de estos camiones (no solo lo que hicieron adentro).</p>
   <div class="ka-chart" id="ka-en-geo-chart" data-source="en_geocerca" data-draw="en-geo-chart"></div>
 </section>
 
-<section id="ka-tabla">
+<section id="ka-tabla" data-tab="camiones">
   <h2>Detalle por camión</h2>
   <p class="ka-help">Tocá un encabezado para ordenar y una fila para filtrar ese camión. "Días hábiles sin moverse" cuenta lunes a viernes con menos de 1 km.</p>
   <div class="ka-scroll">
@@ -326,7 +410,7 @@ window.dash = (() => {
   </div>
 </section>
 
-<section id="ka-reporte">
+<section id="ka-reporte" data-tab="equipos">
   <h2>Equipos sin reportar</h2>
   <p class="ka-help"><b>Cómo leerlo:</b> último dato que mandó cada GPS. Si un equipo pasa más horas que el límite sin reportar, puede estar desconectado, sin batería o en una zona sin señal.</p>
   <div class="ka-bar" style="position:static">
@@ -569,10 +653,15 @@ window.kaPdf = async (avance) => {
   const f = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
   const resumen = document.createElement('p'); resumen.className = 'ka-muted';
   resumen.textContent = `Período: ${f(p.desde)} al ${f(p.hasta)} · Geocerca: ${p.geocerca || 'todas'} · Camión: ${p.camion || 'todos'} · Días: ${p.dias === 'habiles' ? 'lunes a viernes' : p.dias === 'finde' ? 'sábado y domingo' : 'todos'}`;
+  resumen.className = 'ka-pdf-filtros';
   copia.querySelector('#ka-filtros').replaceWith(resumen);
-  for (const el of copia.querySelectorAll('.ka-tip, #ka-comb .ka-bar, #ka-reporte .ka-bar, [data-draw]')) if (el.matches('.ka-tip, .ka-bar')) el.remove(); else el.removeAttribute('data-draw');
+  // En el PDF van todas las pestañas, sin botones; los gráficos se redibujan al ancho de la copia.
+  for (const el of copia.querySelectorAll('.ka-tabs, .ka-actions')) el.remove();
+  for (const el of copia.querySelectorAll('.ka-off')) el.classList.remove('ka-off');
   for (const d of copia.querySelectorAll('details')) d.open = true;
   document.body.appendChild(host);
+  dash.redrawIn(copia);
+  for (const el of copia.querySelectorAll('.ka-tip, #ka-comb .ka-bar, #ka-reporte .ka-bar, [data-draw]')) if (el.matches('.ka-tip, .ka-bar')) el.remove(); else el.removeAttribute('data-draw');
   try {
     const pdf = new window.jspdf.jsPDF({orientation: 'landscape', unit: 'mm', format: 'a4'});
     const M = 10, W = 277, H = 190, esc = W / ancho, PR = 2;
@@ -581,7 +670,10 @@ window.kaPdf = async (avance) => {
     for (const [n, el] of bloques.entries()) {
       if (avance) avance(n + 1, bloques.length);
       await new Promise((r) => setTimeout(r, 0));
-      const c = await window.htmlToImage.toCanvas(el, {pixelRatio: PR, backgroundColor: '#ffffff'});
+      const c0 = await window.htmlToImage.toCanvas(el, {pixelRatio: PR, skipFonts: true});
+      // Fondo blanco detrás (sin pisar el color propio de cada bloque, como la barra de la marca).
+      const c = document.createElement('canvas'); c.width = c0.width; c.height = c0.height;
+      const cx = c.getContext('2d'); cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(c0, 0, 0);
       const w = el.getBoundingClientRect().width * esc, h = el.getBoundingClientRect().height * esc;
       // Si entra en una hoja va entero; si es hasta 60% más alto se achica para que entre; si no, se corta.
       const fit = h <= H ? 1 : h <= 1.6 * H ? H / h : 0;
@@ -703,7 +795,20 @@ dash.draw('lead', (el) => {
 });
 
 dash.draw('geo-nombre', (el) => { el.textContent = dash.params().geocerca || '—'; });
-dash.draw('actualizado', (el) => { const r = dash.data('diario'); el.textContent = r.status === 'ok' && r.data.length ? 'Datos hasta el ' + window.kaFmt(d3.max(r.data, (d) => d.fecha)) + '/' + d3.max(r.data, (d) => d.fecha).slice(0, 4) + '.' : ''; });
+dash.draw('actualizado', (el) => { const r = dash.data('diario'); el.textContent = r.status === 'ok' && r.data.length ? 'datos al ' + window.kaFmt(d3.max(r.data, (d) => d.fecha)) + '/' + d3.max(r.data, (d) => d.fecha).slice(0, 4) + '.' : ''; });
+// Mini tendencia diaria debajo de cada indicador
+const spark = (name, field) => dash.draw(name, (el) => {
+  const r = dash.data('por_dia'); el.replaceChildren();
+  if (r.status !== 'ok' || r.data.length < 2) return;
+  const v = r.data.filter((d) => field !== 'km_por_litro' || d.km > 0);
+  const W = el.clientWidth || 120, H = 26, x = d3.scaleLinear().domain([0, v.length - 1]).range([1, W - 1]);
+  const y = d3.scaleLinear().domain([0, d3.max(v, (d) => d[field]) || 1]).range([H - 2, 2]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H);
+  svg.append('path').attr('d', d3.area().x((d, i) => x(i)).y0(H).y1((d) => y(d[field])).curve(d3.curveMonotoneX)(v)).style('fill', 'var(--ka-accent-soft)');
+  svg.append('path').attr('d', d3.line().x((d, i) => x(i)).y((d) => y(d[field])).curve(d3.curveMonotoneX)(v)).style('fill', 'none').style('stroke', 'var(--ka-accent-line)').style('stroke-width', 1.5);
+});
+spark('sp-km', 'km'); spark('sp-motor', 'horas_motor'); spark('sp-ral', 'horas_ralenti'); spark('sp-rl', 'horas_ralenti_largo');
+spark('sp-par', 'horas_paradas_fuera'); spark('sp-lit', 'litros_total'); spark('sp-kml', 'km_por_litro');
 dash.draw('sw0', (el) => { el.style.background = dash.colors[0]; });
 dash.draw('sw1', (el) => { el.style.background = dash.colors[1]; });
 dash.draw('leg-fr', (el) => {
