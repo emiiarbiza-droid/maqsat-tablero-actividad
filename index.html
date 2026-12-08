@@ -153,7 +153,7 @@ html .ka-pdf-host .ka{max-width:none}
 // Motor mínimo del tablero: parámetros (en la URL), datos cifrados, cálculos, dibujos y pestañas.
 window.dash = (() => {
   const colors = ['#2f6fdb', '#e8833a', '#2e9e6a', '#8a63d2'];
-  const defaults = {desde: '2026-11-03', hasta: '2026-12-02', geocerca: '', camion: '', dias: '', umbral: 24, kml: 2.5, lph: 2.5, tab: 'resumen'};
+  const defaults = {desde: '2026-11-03', hasta: '2026-12-02', geocerca: '', camion: '', dias: '', umbral: 24, kml: 2.5, lph: 4.5, tab: 'resumen'};
   const numeric = ['umbral', 'kml', 'lph'];
   const datasets = {diario: 'datos/diario.enc', geocercas_camion: 'datos/geocercas_camion.enc', estado_equipos: 'datos/estado_equipos.enc'};
   // Datos cifrados: sal(16) + iv(16) + AES-256-CBC, clave PBKDF2-SHA256 250.000 iteraciones (ver herramientas/cifrar.ps1).
@@ -286,7 +286,14 @@ window.dash = (() => {
 #ka-cam-tabla tbody tr:nth-child(even){background:color-mix(in srgb,var(--color-panel) 55%,transparent)}
 .ka td.ka-bad{font-weight:600}
 .ka-fr{color:var(--color-fg-muted);font-size:11px;margin-left:6px}
-.ka-chip{display:inline-block;margin:1px 4px 1px 0;padding:1px 8px;border-radius:999px;font-size:11px;white-space:nowrap;color:var(--color-bad);background:color-mix(in srgb,var(--color-bad) 14%,transparent)}
+.ka-chip{display:inline-block;margin:1px 4px 1px 0;padding:1px 8px;border-radius:999px;font-size:11px;white-space:nowrap;font-weight:600}
+.ka-alfils{display:flex;flex-wrap:wrap;gap:6px;margin:var(--cds-gap-sm) 0}
+.ka-alf{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--color-border,#8884);background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.ka-alf[aria-pressed="true"]{background:var(--color-panel);border-color:currentColor;font-weight:600}
+.ka-alleg{list-style:none;margin:0;padding:0;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ka-alleg li{margin:3px 0}
+.ka-fuentes td{white-space:normal;vertical-align:top}
+.ka-fuentes th{cursor:default}
 .ka-pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--cds-font-size-caption)}
 .ka-pill.ok{background:color-mix(in srgb,var(--color-ok) 18%,transparent);color:var(--color-ok)}
 .ka-pill.bad{background:color-mix(in srgb,var(--color-bad) 18%,transparent);color:var(--color-bad)}
@@ -334,8 +341,8 @@ window.dash = (() => {
 <section id="ka-kpis" class="ka-tiles">
   <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Kilómetros recorridos por los camiones filtrados en el período, según el GPS.</b> Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20 9.5 4M19 20 14.5 4M12 6v2.5M12 11v2.5M12 16v2.5"/></svg>Kilómetros</div><div class="ka-num" data-draw="t-km">—</div><div class="ka-spark" data-draw="sp-km" aria-hidden="true"></div><div class="ka-sub" data-draw="d-km"></div></div>
   <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Tiempo total con el motor encendido, tanto andando como quieto.</b> Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 13l3.5-3M9.5 3.5h5"/></svg>Horas de motor</div><div class="ka-num" data-draw="t-motor">—</div><div class="ka-spark" data-draw="sp-motor" aria-hidden="true"></div><div class="ka-sub" data-draw="d-motor"></div></div>
-  <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Tiempo con el motor encendido y el camión detenido, sumando todas las detenciones: cortas (semáforos, maniobras) y largas.</b> El % es qué parte de las horas de motor fue ralentí. Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5.5 8 4.5 8 8.5s-8 3-8 8.5M16 3.5c0 5.5-8 4.5-8 8.5s8 3 8 8.5"/></svg>Ralentí (encendido y quieto)</div><div class="ka-num" data-draw="t-ral">—</div><div class="ka-spark" data-draw="sp-ral" aria-hidden="true"></div><div class="ka-sub" data-draw="d-ral"></div></div>
-  <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Horas con el motor encendido durante las detenciones de 10 minutos o más (esperas en cantera, carga, descarga).</b> Es una parte del ralentí: las esperas largas que se podrían hacer con el motor apagado. El resto del ralentí son detenciones cortas. Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/></svg>Encendido sin moverse 10+ min</div><div class="ka-num" data-draw="t-rl">—</div><div class="ka-spark" data-draw="sp-rl" aria-hidden="true"></div><div class="ka-sub" data-draw="d-rl"></div></div>
+  <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Tiempo con el motor encendido y el camión detenido en paradas de 3 minutos o más.</b> Las paradas de menos de 3 min (frenadas, semáforos, maniobras) no se cuentan. El % es qué parte de las horas de motor fue ralentí. Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5.5 8 4.5 8 8.5s-8 3-8 8.5M16 3.5c0 5.5-8 4.5-8 8.5s8 3 8 8.5"/></svg>Ralentí (encendido y quieto)</div><div class="ka-num" data-draw="t-ral">—</div><div class="ka-spark" data-draw="sp-ral" aria-hidden="true"></div><div class="ka-sub" data-draw="d-ral"></div></div>
+  <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Horas con el motor encendido durante las detenciones de 10 minutos o más (esperas en cantera, carga, descarga).</b> Es una parte del ralentí: las esperas largas que se podrían hacer con el motor apagado. El resto son paradas de 3 a 10 min. Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/></svg>Encendido sin moverse 10+ min</div><div class="ka-num" data-draw="t-rl">—</div><div class="ka-spark" data-draw="sp-rl" aria-hidden="true"></div><div class="ka-sub" data-draw="d-rl"></div></div>
   <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Tiempo detenido 10 minutos o más en lugares que no son una geocerca (casas, talleres, banquinas), con el motor prendido o apagado.</b> Incluye noches y fines de semana, por eso suele dar alto. Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.8-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.2 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg>Parado fuera de geocerca</div><div class="ka-num" data-draw="t-par">—</div><div class="ka-spark" data-draw="sp-par" aria-hidden="true"></div><div class="ka-sub" data-draw="d-par"></div></div>
   <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Estimación, no medición: los camiones no tienen sensor de combustible.</b> Se calcula como kilómetros ÷ rendimiento supuesto + horas de ralentí × litros por hora. Los supuestos se cambian en la pestaña Combustible. Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5s6 6.3 6 10.7a6 6 0 0 1-12 0c0-4.4 6-10.7 6-10.7z"/></svg>Combustible total (ESTIMADO)</div><div class="ka-num" data-draw="t-lit">—</div><div class="ka-spark" data-draw="sp-lit" aria-hidden="true"></div><div class="ka-sub" data-draw="d-lit"></div></div>
   <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Kilómetros recorridos ÷ litros estimados.</b> Como el rendimiento andando es un supuesto igual para todos, solo cambia según el tiempo en ralentí. Con las cargas reales de gasoil se puede calcular el rendimiento real.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5a8 8 0 1 1 16 0M12 16.5l4-5"/></svg>Rendimiento (ESTIMADO)</div><div class="ka-num" data-draw="t-kml">—</div><div class="ka-spark" data-draw="sp-kml" aria-hidden="true"></div><div class="ka-sub" data-draw="d-kml"></div></div>
@@ -358,7 +365,7 @@ window.dash = (() => {
 
 <section id="ka-ral-largo" data-tab="resumen">
   <h2>Ralentí según el largo de la parada</h2>
-  <p class="ka-help">Horas con el motor encendido y el camión detenido, separadas por cuánto duró cada parada. Las de 10 min o más son esperas que se podrían hacer con el motor apagado; las de menos de 3 min son frenadas y maniobras del trabajo.</p>
+  <p class="ka-help">Horas con el motor encendido y el camión detenido, separadas por cuánto duró cada parada. Las de 10 min o más son esperas que se podrían hacer con el motor apagado. Las paradas de menos de 3 min (frenadas, maniobras) no se cuentan como ralentí.</p>
   <div data-source="resumen" data-draw="ral-desglose"></div>
 </section>
 
@@ -385,7 +392,7 @@ window.dash = (() => {
 <section class="ka-two" data-tab="camiones">
   <div id="ka-rl">
     <h2>Encendido sin moverse 10 min o más</h2>
-    <p class="ka-help">Esperas con el motor prendido que podrían hacerse apagado. Horas por camión.</p>
+    <p class="ka-help">Esperas con el motor prendido que podrían hacerse apagado. Horas por camión; en color, los que promedian 1 hora o más por día trabajado.</p>
     <div class="ka-chart" id="ka-rl-chart" data-source="por_camion" data-draw="rl-chart"></div>
   </div>
   <div id="ka-paradas">
@@ -400,10 +407,26 @@ window.dash = (() => {
   <p class="ka-warn">Los camiones no tienen sensor de combustible: estos litros son una <b>estimación</b> con los supuestos de abajo, no una medición. Como el consumo andando es un supuesto igual para todos, las diferencias de rendimiento entre camiones vienen del tiempo en ralentí. Con las cargas reales de gasoil de cada camión se puede calcular el rendimiento real.</p>
   <div class="ka-bar" style="position:static;margin:var(--cds-gap-sm) 0">
     <label class="ka-f">Rendimiento andando (km por litro)<input type="number" min="0.5" max="20" step="0.1" data-draw="f-kml" aria-label="Kilómetros por litro"></label>
-    <label class="ka-f">Consumo en ralentí (litros por hora)<input type="number" min="0.5" max="10" step="0.1" data-draw="f-lph" aria-label="Litros por hora en ralentí"></label>
+    <label class="ka-f">Consumo en ralentí (litros por hora)<input type="number" min="0.5" max="30" step="0.1" data-draw="f-lph" aria-label="Litros por hora en ralentí"></label>
   </div>
   <div class="ka-legend"><span><i class="ka-sw" data-draw="sw0"></i>Andando</span><span><i class="ka-sw" data-draw="sw1"></i>Ralentí</span></div>
   <div class="ka-chart" id="ka-comb-chart" data-draw="comb-chart"></div>
+  <h3 style="margin:var(--cds-gap-md) 0 4px;font-size:15px">De dónde salen los supuestos</h3>
+  <p class="ka-help">Valores publicados para camiones diésel pesados. No son mediciones de estos camiones: sirven de referencia hasta tener las cargas reales de gasoil.</p>
+  <div class="ka-scroll">
+  <table class="ka-fuentes">
+    <thead><tr><th>Dato</th><th>Fuente</th><th>Qué publica</th><th class="n">Equivale a</th></tr></thead>
+    <tbody>
+      <tr><td>Ralentí</td><td><a href="https://www.energy.gov/node/1017831" target="_blank" rel="noopener">Departamento de Energía de EE.UU. (datos de Argonne National Laboratory)</a></td><td>Camión diésel mediano-pesado: 0,44 galones por hora</td><td class="n">≈ 1,7 L/h</td></tr>
+      <tr><td>Ralentí</td><td><a href="https://www.energy.gov/node/1017831" target="_blank" rel="noopener">Departamento de Energía de EE.UU. (datos de Argonne National Laboratory)</a></td><td>Tractor con semirremolque: 0,64 galones por hora</td><td class="n">≈ 2,4 L/h</td></tr>
+      <tr><td>Ralentí</td><td><a href="https://www.energy.gov/node/1017831" target="_blank" rel="noopener">Departamento de Energía de EE.UU. (datos de Argonne National Laboratory)</a></td><td>Camión con equipo hidráulico funcionando: 0,90 galones por hora</td><td class="n">≈ 3,4 L/h</td></tr>
+      <tr><td>Ralentí</td><td><a href="https://afdc.energy.gov/files/u/publication/hdv_idling_2015.pdf" target="_blank" rel="noopener">Centro de Datos de Combustibles Alternativos de EE.UU. (AFDC)</a></td><td>Camión pesado: unos 0,8 galones por hora</td><td class="n">≈ 3 L/h</td></tr>
+      <tr><td>Ralentí</td><td><a href="https://www.geotab.com/es-latam/blog/monitoreo-ralenti-motor-flotilla/" target="_blank" rel="noopener">Geotab</a></td><td>Camión diésel pesado: 2 a 3 litros por hora</td><td class="n">2 a 3 L/h</td></tr>
+      <tr><td>Andando</td><td><a href="https://www.geotab.com/es/blog/consumo-combustible-camiones/" target="_blank" rel="noopener">Geotab</a></td><td>Camiones de más de 18 t: 25 a 40 litros cada 100 km; más de 50 con carga máxima o en subidas</td><td class="n">2,5 a 4 km/L (menos de 2 a plena carga)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="ka-help" style="margin-top:var(--cds-gap-sm)"><b>Supuestos usados:</b> <span data-draw="fuentes-uso"></span> Para el ralentí se tomó un valor por encima del rango publicado (1,7 a 3,4 L/h) porque son volcadoras que pueden estar trabajando con la hidráulica o el motor acelerado mientras están detenidas. Los dos valores se pueden cambiar arriba.</p>
 </section>
 
 <section id="ka-geo" data-tab="geocercas">
@@ -420,7 +443,8 @@ window.dash = (() => {
 
 <section id="ka-tabla" data-tab="camiones">
   <h2>Detalle por camión</h2>
-  <p class="ka-help">Tocá un encabezado para ordenar y una fila para filtrar ese camión. "Días hábiles sin moverse" cuenta lunes a viernes con menos de 1 km.</p>
+  <p class="ka-help">Tocá un encabezado para ordenar y una fila para filtrar ese camión. Cada color de "A revisar" es un tipo de alerta: tocá un color para ver solo esos camiones (qué significa cada uno, abajo en "Qué significa cada dato").</p>
+  <div class="ka-alfils" data-source="por_camion" data-draw="cam-alertas"></div>
   <div class="ka-scroll">
   <table id="ka-cam-tabla" data-source="por_camion" data-row-key="camion">
     <thead><tr><th data-field="camion" data-sort="camion">Camión</th><th class="n" data-field="km" data-sort="km">Km</th><th class="n" data-field="horas_motor" data-sort="horas_motor">Horas de motor</th><th class="n" data-field="pct_ralenti" data-sort="pct_ralenti">% ralentí</th><th class="n" data-field="horas_ralenti_largo" data-sort="horas_ralenti_largo">Encendido quieto 10+ min (h)</th><th class="n" data-field="horas_paradas_fuera" data-sort="horas_paradas_fuera">Parado fuera de geocerca (h)</th><th class="n" data-field="dias_trabajados" data-sort="dias_trabajados">Días trabajados</th><th class="n" data-field="dias_habiles_parado" data-sort="dias_habiles_parado">Días hábiles sin moverse</th><th class="n" data-field="litros_total" data-sort="litros_total">Litros (est.)</th><th class="n" data-field="km_por_litro" data-sort="km_por_litro">km/L (est.)</th><th class="n" data-field="vel_max" data-sort="vel_max">Vel. máx.</th><th>A revisar</th></tr></thead>
@@ -431,14 +455,14 @@ window.dash = (() => {
 
 <section id="ka-reporte" data-tab="equipos">
   <h2>Equipos sin reportar</h2>
-  <p class="ka-help"><b>Cómo leerlo:</b> último dato que mandó cada GPS. Si un equipo pasa más horas que el límite sin reportar, puede estar desconectado, sin batería o en una zona sin señal.</p>
+  <p class="ka-help"><b>Cómo leerlo:</b> último dato que mandó cada GPS. Si un equipo pasa más horas que el límite sin reportar, puede estar desconectado, sin batería o en una zona sin señal. "Última posición" es el último lugar con GPS válido y su hora; si sale en amarillo, el último reporte llegó sin GPS (camión apagado, bajo techo) y la posición es anterior.</p>
   <div class="ka-bar" style="position:static">
     <label class="ka-f">Avisar si no reporta hace más de (horas)<input type="number" min="1" max="720" step="1" data-draw="f-umbral" aria-label="Horas sin reportar"></label>
   </div>
   <p data-draw="rep-lead" style="margin-top:var(--cds-gap-sm)">—</p>
   <div class="ka-scroll">
   <table id="ka-rep-tabla" data-source="estado_equipos geocercas_camion" data-row-key="camion">
-    <thead><tr><th data-field="camion">Camión</th><th data-field="frente">Frente</th><th data-field="ultimo_reporte">Último reporte</th><th class="n" data-field="horas_sin_reportar">Horas sin reportar</th><th>Estado</th><th>Última posición</th></tr></thead>
+    <thead><tr><th data-field="camion">Camión</th><th data-field="frente">Frente</th><th data-field="ultimo_reporte">Último reporte</th><th class="n" data-field="horas_sin_reportar">Horas sin reportar</th><th>Estado</th><th>Última posición (fecha y hora)</th></tr></thead>
     <tbody data-draw="rep-rows"></tbody>
   </table>
   </div>
@@ -447,7 +471,9 @@ window.dash = (() => {
 
 <details id="ka-notas">
   <summary>Qué significa cada dato</summary>
-  <p class="ka-muted" style="margin-top:var(--cds-gap-sm)"><b>Horas de motor:</b> tiempo con el encendido prendido. <b>Ralentí:</b> motor encendido con el camión detenido. <b>Encendido sin moverse 10+ min:</b> horas con el motor prendido durante las detenciones de 10 minutos o más. <b>Parado fuera de geocerca:</b> detenciones de 10 minutos o más fuera de las 11 geocercas cargadas. <b>Combustible:</b> los equipos no tienen sensor de combustible. Los litros son una estimación: kilómetros ÷ rendimiento supuesto (km por litro) + horas de ralentí × litros por hora. Los dos supuestos se cambian en la sección de combustible. Es solo una referencia. El C05 no registra horas de motor (se está revisando su configuración). Un camión que no se movió en todo el período cuenta como inactivo.</p>
+  <p class="ka-muted" style="margin-top:var(--cds-gap-sm)"><b>Horas de motor:</b> tiempo con el encendido prendido. <b>Ralentí:</b> motor encendido con el camión detenido en paradas de 3 minutos o más; las paradas más cortas (frenadas, semáforos, maniobras) se cuentan como tiempo andando. <b>Encendido sin moverse 10+ min:</b> horas con el motor prendido durante las detenciones de 10 minutos o más. <b>Parado fuera de geocerca:</b> detenciones de 10 minutos o más fuera de las 11 geocercas cargadas. <b>Combustible:</b> los equipos no tienen sensor de combustible. Los litros son una estimación: kilómetros ÷ rendimiento supuesto (km por litro) + horas de ralentí × litros por hora. Los dos supuestos se cambian en la sección de combustible. Es solo una referencia. El C05 no registra horas de motor (se está revisando su configuración). Un camión que no se movió en todo el período cuenta como inactivo.</p>
+  <p class="ka-muted" style="margin:var(--cds-gap-sm) 0 4px"><b>Colores de "A revisar"</b> (tabla Detalle por camión):</p>
+  <ul class="ka-alleg" data-draw="alertas-leyenda"></ul>
 </details>
 
 </div>
@@ -475,7 +501,7 @@ window.kaPick = (rows, p, desde, hasta, set) => rows.filter((r) =>
 window.kaSet = (gc, p) => p.geocerca ? new Set(gc.filter((r) => r.geocerca === p.geocerca && r.fecha >= p.desde && r.fecha <= p.hasta && +r.horas >= 0.1).map((r) => r.camion)) : null;
 // Combustible ESTIMADO: km recorridos / km por litro + horas de ralentí × litros por hora (supuestos editables).
 window.kaLitros = (km, ral) => {
-  const p = dash.params(), kml = +p.kml || 2.5, lph = +p.lph || 2.5;
+  const p = dash.params(), kml = +p.kml || 2.5, lph = +p.lph || 4.5;
   const mov = km / kml, r = ral * lph, tot = mov + r;
   return {litros_estimados: Math.round(r), litros_movimiento: Math.round(mov), litros_total: Math.round(tot),
     pct_litros_ralenti: tot ? Math.round(r / tot * 100) : 0, km_por_litro: tot ? Math.round(km / tot * 100) / 100 : 0};
@@ -634,11 +660,13 @@ dash.draw('f-camion', (sel) => {
   sel.onchange = () => dash.setParams({camion: sel.value});
 });
 const supuesto = (name, key) => dash.draw(name, (el) => {
-  if (document.activeElement !== el) el.value = dash.params()[key] || 2.5;
+  if (document.activeElement !== el) el.value = dash.params()[key] || (key === 'lph' ? 4.5 : 2.5);
   el.onchange = () => { const v = Number(el.value); if (v > 0) dash.setParams({[key]: v}); };
 });
 supuesto('f-kml', 'kml');
 supuesto('f-lph', 'lph');
+dash.draw('fuentes-uso', (el) => { const p = dash.params(), f = window.kaLoc.format(',.1f');
+  el.textContent = `${f(+p.lph || 4.5)} litros por hora parado con el motor encendido y ${f(+p.kml || 2.5)} km por litro andando.`; });
 dash.draw('f-umbral', (el) => {
   if (document.activeElement !== el) el.value = dash.params().umbral || 24;
   el.onchange = () => { const v = Number(el.value); if (v >= 1) dash.setParams({umbral: v}); };
@@ -738,7 +766,7 @@ window.kaLibro = (XLSX) => {
     ['Maqsat · Tablero de actividad'], [],
     ['Desde', p.desde], ['Hasta', p.hasta], ['Geocerca', p.geocerca || 'Todas'], ['Camión', p.camion || 'Todos'],
     ['Días', p.dias === 'habiles' ? 'Lunes a viernes' : p.dias === 'finde' ? 'Sábado y domingo' : 'Todos'],
-    ['Supuesto rendimiento andando (km/L)', +p.kml || 2.5], ['Supuesto consumo en ralentí (L/h)', +p.lph || 2.5], [],
+    ['Supuesto rendimiento andando (km/L)', +p.kml || 2.5], ['Supuesto consumo en ralentí (L/h)', +p.lph || 4.5], [],
     ['IMPORTANTE: los litros y el km/L son ESTIMACIONES calculadas con los supuestos de arriba; los camiones no tienen sensor de combustible.']]), 'Filtros');
   const tot = [['km', 'Km'], ['horas_motor', 'Horas de motor'], ['horas_ralenti', 'Horas ralentí'], ['pct_ralenti', '% ralentí'], ['horas_ralenti_largo', 'Encendido quieto 10+ min (h)'], ['horas_ralenti_medio', 'Ralentí en paradas de 3 a 10 min (h)'],
     ['horas_paradas_fuera', 'Parado fuera de geocerca (h)'], ['litros_total', 'Litros total (est.)'], ['litros_estimados', 'Litros ralentí (est.)'], ['km_por_litro', 'km/L (est.)']];
@@ -751,7 +779,7 @@ window.kaLibro = (XLSX) => {
      ['horas_ralenti', 'Horas ralentí'], ['horas_ralenti_largo', 'Encendido quieto 10+ min (h)'], ['horas_ralenti_medio', 'Ralentí en paradas de 3 a 10 min (h)'], ['paradas_fuera', 'Paradas fuera de geocerca'], ['horas_paradas_fuera', 'Horas paradas fuera de geocerca']]), 'Diario por camión');
   XLSX.utils.book_append_sheet(wb, hoja(get('geocercas').slice().sort((a, b) => b.horas - a.horas), [['geocerca', 'Geocerca'], ['horas', 'Horas'], ['camiones', 'Camiones'], ['dias_con_visita', 'Días con visitas']]), 'Geocercas');
   XLSX.utils.book_append_sheet(wb, hoja(get('estado_equipos').filter((r) => (!set || set.has(r.camion)) && (!p.camion || r.camion === p.camion)),
-    [['camion', 'Camión'], ['frente', 'Frente'], ['ultimo_reporte', 'Último reporte'], ['horas_sin_reportar', 'Horas sin reportar'], ['actualizado', 'Estado al']]), 'Equipos');
+    [['camion', 'Camión'], ['frente', 'Frente'], ['ultimo_reporte', 'Último reporte'], ['horas_sin_reportar', 'Horas sin reportar'], ['lat', 'Latitud'], ['lon', 'Longitud'], ['posicion_fecha', 'Fecha última posición'], ['actualizado', 'Estado al']]), 'Equipos');
   return {wb, nombre: `actividad-flota_${p.desde}_a_${p.hasta}${p.geocerca ? '_' + p.geocerca.replace(/\W+/g, '-') : ''}${p.camion ? '_' + p.camion : ''}.xlsx`};
 };
 document.getElementById('ka-xls').addEventListener('click', async (ev) => {
@@ -798,7 +826,7 @@ delta('d-rl', 'horas_ralenti_largo', 'baja');
 delta('d-par', 'horas_paradas_fuera', 'baja');
 tile('t-kml', 'km_por_litro', (v) => '≈ ' + window.kaLoc.format(',.2f')(v) + ' km/L');
 delta('d-lit', 'litros_total', 'baja', (a) => [document.createTextNode('≈ ' + N(a.litros_estimados) + ' L en ralentí (' + a.pct_litros_ralenti + '%)')]);
-dash.draw('d-kml', (el) => { const p = dash.params(); el.textContent = 'supuesto: ' + window.kaLoc.format(',.1f')(+p.kml || 2.5) + ' km/L andando + ' + window.kaLoc.format(',.1f')(+p.lph || 2.5) + ' L/h en ralentí'; });
+dash.draw('d-kml', (el) => { const p = dash.params(); el.textContent = 'supuesto: ' + window.kaLoc.format(',.1f')(+p.kml || 2.5) + ' km/L andando + ' + window.kaLoc.format(',.1f')(+p.lph || 4.5) + ' L/h en ralentí'; });
 
 dash.draw('lead', (el) => {
   const a = window.kaRow('resumen', act), b = window.kaRow('resumen', ant), p = dash.params();
@@ -830,11 +858,10 @@ dash.draw('ral-desglose', (el) => {
   if (r.status !== 'ok' || !r.data.length) { el.textContent = '—'; return; }
   const a = r.data[0], tot = a.horas_ralenti_exacto || 0;
   if (!tot) { el.textContent = 'Sin ralentí en el período.'; return; }
-  const largo = a.horas_ralenti_largo, medio = a.horas_ralenti_medio, corto = Math.max(0, tot - largo - medio);
+  const largo = a.horas_ralenti_largo, medio = Math.max(0, tot - largo);
   const partes = [
     {k: '10 min o más', v: largo, c: 'var(--cds-chart-status-critical)', d: 'esperas largas, evitables'},
-    {k: '3 a 10 min', v: medio, c: dash.colors[1], d: 'esperas cortas'},
-    {k: 'menos de 3 min', v: corto, c: 'var(--cds-chart-muted)', d: 'frenadas y maniobras'}];
+    {k: '3 a 10 min', v: medio, c: dash.colors[1], d: 'esperas cortas'}];
   const fmt = (v) => (Math.round(v * 10) / 10).toLocaleString('es-UY');
   const bar = d3.select(el).append('div').attr('class', 'ka-stack').attr('role', 'img')
     .attr('aria-label', partes.map((p) => `${p.k}: ${fmt(p.v)} h`).join(', '));
@@ -851,7 +878,9 @@ const spark = (name, field) => dash.draw(name, (el) => {
   if (r.status !== 'ok' || r.data.length < 2) return;
   const v = r.data.filter((d) => field !== 'km_por_litro' || d.km > 0);
   const W = el.clientWidth || 120, H = 26, x = d3.scaleLinear().domain([0, v.length - 1]).range([1, W - 1]);
-  const y = d3.scaleLinear().domain([0, d3.max(v, (d) => d[field]) || 1]).range([H - 2, 2]);
+  // km/L se mueve poco (≈ 2 a 2,3): la escala va del mínimo al máximo para que se vea la variación; el resto arranca en 0
+  const ext = d3.extent(v, (d) => d[field]), pad = ((ext[1] - ext[0]) || 0.1) * 0.15;
+  const y = d3.scaleLinear().domain(field === 'km_por_litro' ? [ext[0] - pad, ext[1] + pad] : [0, ext[1] || 1]).range([H - 2, 2]);
   const svg = d3.select(el).append('svg').attr('width', W).attr('height', H);
   svg.append('path').attr('d', d3.area().x((d, i) => x(i)).y0(H).y1((d) => y(d[field])).curve(d3.curveMonotoneX)(v)).style('fill', 'var(--ka-accent-soft)');
   svg.append('path').attr('d', d3.line().x((d, i) => x(i)).y((d) => y(d[field])).curve(d3.curveMonotoneX)(v)).style('fill', 'none').style('stroke', 'var(--ka-accent-line)').style('stroke-width', 1.5);
@@ -943,8 +972,8 @@ barras('ral-chart', (rows) => rows.filter((d) => d.horas_motor >= 5).sort((a, b)
   color: d.pct_ralenti >= 35 ? 'var(--cds-chart-status-critical)' : dash.colors[1], txt: d.pct_ralenti + '%',
   tip: `${d.camion} (${d.frente})\n${N(d.horas_motor)} h de motor, ${N(d.horas_ralenti)} h en ralentí (${d.pct_ralenti}%)`})), {aria: 'Porcentaje del motor en ralentí por camión', right: 40});
 barras('rl-chart', (rows) => rows.filter((d) => d.horas_ralenti_largo > 0).sort((a, b) => b.horas_ralenti_largo - a.horas_ralenti_largo).map((d) => ({key: d.camion, value: d.horas_ralenti_largo,
-  color: d.horas_ralenti_largo >= 3 ? 'var(--cds-chart-status-critical)' : dash.colors[1], txt: D(d.horas_ralenti_largo) + ' h',
-  tip: `${d.camion} (${d.frente})\n${D(d.horas_ralenti_largo)} h encendido sin moverse en tramos de 10 min o más`})), {aria: 'Horas encendido sin moverse por camión', right: 50});
+  color: window.kaQuieto(d) >= 1 ? 'var(--cds-chart-status-critical)' : dash.colors[1], txt: D(d.horas_ralenti_largo) + ' h',
+  tip: `${d.camion} (${d.frente})\n${D(d.horas_ralenti_largo)} h encendido sin moverse en tramos de 10 min o más\n${D(window.kaQuieto(d))} h por día trabajado (${d.dias_trabajados} días)`})), {aria: 'Horas encendido sin moverse por camión', right: 50});
 barras('par-chart', (rows) => rows.filter((d) => d.horas_paradas_fuera > 0).sort((a, b) => b.horas_paradas_fuera - a.horas_paradas_fuera).map((d) => ({key: d.camion, value: d.horas_paradas_fuera,
   color: d.dias_trabajados === 0 ? 'var(--cds-chart-status-critical)' : window.kaCol(d.frente), txt: N(d.horas_paradas_fuera) + ' h' + (d.dias_trabajados === 0 ? ' · no trabajó' : ''),
   tip: `${d.camion} (${d.frente})\n${N(d.horas_paradas_fuera)} h parado fuera de geocerca` + (d.dias_trabajados === 0 ? '\nNo se movió en el período' : '')})), {aria: 'Horas parado fuera de geocerca por camión', right: 100});
@@ -1005,33 +1034,65 @@ for (const th of document.querySelectorAll('#ka-cam-tabla th[data-sort]')) th.ad
   const k = th.dataset.sort; window.kaSort = {k, asc: window.kaSort.k === k ? !window.kaSort.asc : ['camion', 'frente'].includes(k)}; dash.draw('cam-rows');
 });
 const td = (tr, txt, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = String(txt); tr.appendChild(c); return c; };
+// Horas por día trabajado con el motor prendido en paradas de 10+ min
+window.kaQuieto = (d) => d.dias_trabajados > 0 ? d.horas_ralenti_largo / d.dias_trabajados : 0;
+// Tipos de alerta de la tabla por camión: texto, color, regla y explicación (la leyenda sale de acá).
+window.kaAlertas = [
+  {k: 'quieto', t: 'ralentí en paradas +10 min', c: '#db61a2', f: (d) => window.kaQuieto(d) >= 1,
+    d: 'en promedio, 1 hora o más por día trabajado con el motor prendido en paradas de 10 minutos o más (horas "Encendido quieto 10+ min" ÷ días trabajados). Al ser un promedio, sirve igual para una semana que para un mes.'},
+  {k: 'ral', t: 'ralentí alto', c: '#d4a72c', f: (d) => d.pct_ralenti >= 35 && d.horas_motor >= 5,
+    d: '35% o más de sus horas de motor fueron ralentí (motor prendido y camión detenido 3 min o más).'},
+  {k: 'vel', t: 'superó 100 km/h', c: '#e5534b', f: (d) => d.vel_max >= 100,
+    d: 'su velocidad máxima en el período fue de 100 km/h o más.'},
+  {k: 'parado', t: 'días hábiles sin moverse', c: '#a371f7', f: (d) => d.dias_trabajados > 0 && d.dias_habiles_parado >= 3, txt: (d) => d.dias_habiles_parado + ' días hábiles sin moverse',
+    d: '3 días o más de lunes a viernes con menos de 1 km recorrido.'},
+  {k: 'inactivo', t: 'no se movió en el período', c: '#8b949e', f: (d) => d.dias_trabajados === 0,
+    d: 'no recorrió 1 km en ningún día del período elegido.'},
+  {k: 'sin_motor', t: 'no registra horas de motor', c: '#2aa198', f: (d) => d.camion === 'C05',
+    d: 'el equipo GPS no informa horas de motor, así que no se puede medir su ralentí (C05, en revisión).'}];
+window.kaChip = (a, txt) => { const e = document.createElement('span'); e.className = 'ka-chip'; e.textContent = txt;
+  e.style.color = a.c; e.style.background = `color-mix(in srgb, ${a.c} 16%, transparent)`; return e; };
+// Filtro por color arriba de la tabla
+dash.draw('cam-alertas', (el) => {
+  const r = dash.data('por_camion'); el.replaceChildren();
+  if (r.status !== 'ok') return;
+  const btn = (txt, k, a) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ka-alf'; b.setAttribute('aria-pressed', String((window.kaAlertaSel || '') === k));
+    if (a) { const i = document.createElement('i'); i.className = 'ka-sw'; i.style.background = a.c; b.appendChild(i); }
+    b.appendChild(document.createTextNode(txt));
+    b.addEventListener('click', () => { window.kaAlertaSel = window.kaAlertaSel === k ? '' : k; dash.draw('cam-alertas'); dash.draw('cam-rows'); });
+    return b;
+  };
+  el.appendChild(btn(`Todos (${r.data.length})`, '', null));
+  for (const a of window.kaAlertas) { const n = r.data.filter(a.f).length; if (n || window.kaAlertaSel === a.k) el.appendChild(btn(`${a.t[0].toUpperCase() + a.t.slice(1)} (${n})`, a.k, a)); }
+});
+// Leyenda de colores en "Qué significa cada dato"
+dash.draw('alertas-leyenda', (el) => {
+  el.replaceChildren(...window.kaAlertas.map((a) => { const li = document.createElement('li'); li.append(window.kaChip(a, a.txt ? 'N ' + a.t : a.t), document.createTextNode(' ' + a.d)); return li; }));
+});
 dash.draw('cam-rows', (tb) => {
   const r = dash.data('por_camion'), p = dash.params();
   if (r.status !== 'ok') { tb.replaceChildren(); return; }
   const {k, asc} = window.kaSort;
-  const rows = r.data.slice().sort((a, b) => asc ? d3.ascending(a[k], b[k]) : d3.descending(a[k], b[k]));
+  const sel = window.kaAlertaSel ? window.kaAlertas.find((a) => a.k === window.kaAlertaSel) : null;
+  const rows = r.data.filter((d) => !sel || sel.f(d)).sort((a, b) => asc ? d3.ascending(a[k], b[k]) : d3.descending(a[k], b[k]));
   tb.replaceChildren(...rows.map((d) => {
     const tr = document.createElement('tr'); tr.dataset.key = encodeURIComponent(d.camion);
     if (p.camion === d.camion) tr.style.background = 'var(--color-panel)';
-    const obs = [];
-    if (d.camion === 'C05') obs.push('no registra horas de motor');
-    if (d.dias_trabajados === 0) obs.push('no se movió en el período');
-    else if (d.dias_habiles_parado >= 3) obs.push(d.dias_habiles_parado + ' días hábiles sin moverse');
-    if (d.pct_ralenti >= 35 && d.horas_motor >= 5) obs.push('ralentí alto');
-    if (d.horas_ralenti_largo >= 3) obs.push('mucho tiempo encendido quieto');
-    if (d.vel_max >= 100) obs.push('superó 100 km/h');
+    const obs = window.kaAlertas.filter((a) => a.f(d)), col = (k) => { const a = obs.find((o) => o.k === k); return a ? a.c : ''; };
     const c0 = td(tr, ''), dot = document.createElement('i'), fr = document.createElement('span');
     dot.className = 'ka-sw'; dot.style.background = window.kaCol(d.frente); fr.className = 'ka-fr'; fr.textContent = d.frente;
     c0.append(dot, document.createTextNode(d.camion), fr);
-    const mal = (cond) => 'n' + (cond ? ' ka-bad' : '');
-    td(tr, N(d.km), 'n'); td(tr, N(d.horas_motor), 'n');
-    td(tr, d.horas_motor ? d.pct_ralenti + '%' : '—', mal(d.pct_ralenti >= 35 && d.horas_motor >= 5));
-    td(tr, D(d.horas_ralenti_largo), mal(d.horas_ralenti_largo >= 3)); td(tr, N(d.horas_paradas_fuera), 'n');
-    td(tr, d.dias_trabajados, mal(d.dias_trabajados === 0)); td(tr, d.dias_habiles_parado, mal(d.dias_habiles_parado >= 3));
+    const tdc = (txt, k) => { const c = td(tr, txt, 'n'), v = col(k); if (v) { c.style.color = v; c.style.fontWeight = '600'; } return c; };
+    td(tr, N(d.km), 'n'); tdc(N(d.horas_motor), 'sin_motor');
+    tdc(d.horas_motor ? d.pct_ralenti + '%' : '—', 'ral');
+    tdc(D(d.horas_ralenti_largo), 'quieto'); td(tr, N(d.horas_paradas_fuera), 'n');
+    tdc(d.dias_trabajados, 'inactivo'); tdc(d.dias_habiles_parado, 'parado');
     td(tr, '≈ ' + N(d.litros_total), 'n'); td(tr, d.km_por_litro ? window.kaLoc.format(',.2f')(d.km_por_litro) : '—', 'n');
-    td(tr, d.vel_max + ' km/h', mal(d.vel_max >= 100));
+    tdc(d.vel_max + ' km/h', 'vel');
     const co = td(tr, '', 'obs');
-    for (const o of obs) { const e = document.createElement('span'); e.className = 'ka-chip'; e.textContent = o; co.appendChild(e); }
+    for (const o of obs) { const ch = co.appendChild(window.kaChip(o, o.txt ? o.txt(d) : o.t)); if (o.k === 'quieto') ch.title = 'Motor prendido en paradas de 10 minutos o más (esperas largas).\nSalta con 1 hora o más por día trabajado (este camión: ' + D(window.kaQuieto(d)) + ' h por día).';
+      if (o.k === 'ral') ch.title = `Cuenta todas las paradas de 3 minutos o más con el motor prendido.\nSalta cuando ese tiempo es el 35% o más de las horas de motor (este camión: ${d.pct_ralenti}%).`; }
     tr.addEventListener('click', () => window.kaPickCamion(d.camion));
     return tr;
   }));
@@ -1057,6 +1118,10 @@ dash.draw('rep-rows', (tb) => {
     s.className = 'ka-pill ' + (malo ? 'bad' : 'ok'); s.textContent = malo ? 'Sin reportar' : 'Reportando'; c.appendChild(s); tr.appendChild(c);
     const cl = document.createElement('td');
     if (d.lat && d.lon) { const a = document.createElement('a'); a.href = 'https://www.google.com/maps?q=' + (+d.lat) + ',' + (+d.lon); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Ver en mapa'; cl.appendChild(a); }
+    if (d.posicion_fecha) { const f = document.createElement('span'); f.className = 'ka-fr'; f.textContent = d.posicion_fecha;
+      if (d.posicion_fecha !== d.ultimo_reporte) { f.style.color = 'var(--color-warn)'; f.title = 'El último reporte llegó sin posición GPS; esta es la última posición válida que mandó.'; }
+      cl.appendChild(f); }
+    else if (!(d.lat && d.lon)) { cl.textContent = 'sin posición'; cl.className = 'ka-muted'; }
     tr.appendChild(cl);
     return tr;
   }));
