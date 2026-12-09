@@ -849,7 +849,7 @@ dash.draw('lead', (el) => {
     const dif = a.pct_ralenti - b.pct_ralenti;
     parts.push(t(dif === 0 ? ', igual que en el período anterior (' : dif < 0 ? ', menos que en el período anterior (' : ', más que en el período anterior ('), m('pct_ralenti', b.pct_ralenti + '%', 'anterior'), t(')'));
   }
-  parts.push(t('. Trabajaron '), m('camiones_activos', String(a.camiones_activos)), t(a.camiones_activos === 1 ? ' camión.' : ' camiones.'));
+  parts.push(t(a.camiones_activos === 1 ? '. Trabajó ' : '. Trabajaron '), m('camiones_activos', String(a.camiones_activos)), t(a.camiones_activos === 1 ? ' camión.' : ' camiones.'));
   el.replaceChildren(...parts);
 });
 
