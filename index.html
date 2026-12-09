@@ -773,14 +773,14 @@ window.kaLibro = (XLSX) => {
     ['Supuesto rendimiento andando (km/L)', +p.kml || 2.5], ['Supuesto consumo en ralentí (L/h)', +p.lph || 4.5], [],
     ['IMPORTANTE: los litros y el km/L son ESTIMACIONES calculadas con los supuestos de arriba; los camiones no tienen sensor de combustible.']]), 'Filtros');
   const tot = [['km', 'Km'], ['horas_motor', 'Horas de motor'], ['horas_ralenti', 'Horas ralentí'], ['pct_ralenti', '% ralentí'], ['horas_ralenti_largo', 'Ralentí en paradas +10 min (h)'], ['horas_ralenti_medio', 'Ralentí en paradas de 3 a 10 min (h)'],
-    ['horas_paradas_fuera', 'Parado fuera de geocerca (h)'], ['litros_total', 'Litros total (est.)'], ['litros_estimados', 'Litros ralentí (est.)'], ['km_por_litro', 'km/L (est.)']];
+    ['litros_total', 'Litros total (est.)'], ['litros_estimados', 'Litros ralentí (est.)'], ['km_por_litro', 'km/L (est.)']];
   XLSX.utils.book_append_sheet(wb, hoja(get('resumen'), [['periodo', 'Período'], ['desde', 'Desde'], ['hasta', 'Hasta'], ...tot, ['camiones_activos', 'Camiones activos']]), 'Resumen');
   XLSX.utils.book_append_sheet(wb, hoja(get('por_camion').slice().sort((a, b) => d3.ascending(a.camion, b.camion)), [['camion', 'Camión'], ['frente', 'Frente'], ...tot,
     ['dias_trabajados', 'Días trabajados'], ['dias_habiles_parado', 'Días hábiles sin moverse'], ['vel_max', 'Vel. máx. (km/h)']]), 'Por camión');
   XLSX.utils.book_append_sheet(wb, hoja(get('por_dia'), [['fecha', 'Fecha'], ...tot, ['camiones_activos', 'Camiones activos']]), 'Por día');
   XLSX.utils.book_append_sheet(wb, hoja(window.kaPick(get('diario'), p, p.desde, p.hasta, set).slice().sort((a, b) => d3.ascending(a.fecha, b.fecha) || d3.ascending(a.camion, b.camion)),
     [['fecha', 'Fecha'], ['camion', 'Camión'], ['frente', 'Frente'], ['km', 'Km'], ['vel_max', 'Vel. máx.'], ['horas_motor', 'Horas de motor'], ['horas_movimiento', 'Horas en movimiento'],
-     ['horas_ralenti', 'Horas ralentí'], ['horas_ralenti_largo', 'Ralentí en paradas +10 min (h)'], ['horas_ralenti_medio', 'Ralentí en paradas de 3 a 10 min (h)'], ['paradas_fuera', 'Paradas fuera de geocerca'], ['horas_paradas_fuera', 'Horas paradas fuera de geocerca']]), 'Diario por camión');
+     ['horas_ralenti', 'Horas ralentí'], ['horas_ralenti_largo', 'Ralentí en paradas +10 min (h)'], ['horas_ralenti_medio', 'Ralentí en paradas de 3 a 10 min (h)']]), 'Diario por camión');
   XLSX.utils.book_append_sheet(wb, hoja(get('geocercas').slice().sort((a, b) => b.horas - a.horas), [['geocerca', 'Geocerca'], ['horas', 'Horas'], ['camiones', 'Camiones'], ['dias_con_visita', 'Días con visitas']]), 'Geocercas');
   XLSX.utils.book_append_sheet(wb, hoja(get('estado_equipos').filter((r) => (!set || set.has(r.camion)) && (!p.camion || r.camion === p.camion)),
     [['camion', 'Camión'], ['frente', 'Frente'], ['ultimo_reporte', 'Último reporte'], ['horas_sin_reportar', 'Horas sin reportar'], ['lat', 'Latitud'], ['lon', 'Longitud'], ['posicion_fecha', 'Fecha última posición'], ['actualizado', 'Estado al']]), 'Equipos');
