@@ -343,7 +343,6 @@ window.dash = (() => {
   <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Tiempo total con el motor encendido, tanto andando como quieto.</b> Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 13l3.5-3M9.5 3.5h5"/></svg>Horas de motor</div><div class="ka-num" data-draw="t-motor">—</div><div class="ka-spark" data-draw="sp-motor" aria-hidden="true"></div><div class="ka-sub" data-draw="d-motor"></div></div>
   <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Tiempo con el motor encendido y el camión detenido en paradas de 3 minutos o más.</b> Las paradas de menos de 3 min (frenadas, semáforos, maniobras) no se cuentan. El % es qué parte de las horas de motor fue ralentí. Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 5.5 8 4.5 8 8.5s-8 3-8 8.5M16 3.5c0 5.5-8 4.5-8 8.5s8 3 8 8.5"/></svg>Ralentí (encendido y quieto)</div><div class="ka-num" data-draw="t-ral">—</div><div class="ka-spark" data-draw="sp-ral" aria-hidden="true"></div><div class="ka-sub" data-draw="d-ral"></div></div>
   <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Horas con el motor encendido durante las detenciones de 10 minutos o más (esperas en cantera, carga, descarga).</b> Es una parte del ralentí: las esperas largas que se podrían hacer con el motor apagado. El resto son paradas de 3 a 10 min. Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/></svg>Ralentí en paradas +10 min</div><div class="ka-num" data-draw="t-rl">—</div><div class="ka-spark" data-draw="sp-rl" aria-hidden="true"></div><div class="ka-sub" data-draw="d-rl"></div></div>
-  <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Tiempo detenido 10 minutos o más en lugares que no son una geocerca (casas, talleres, banquinas), con el motor prendido o apagado.</b> Incluye noches y fines de semana, por eso suele dar alto. Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.8-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.2 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg>Parado fuera de geocerca</div><div class="ka-num" data-draw="t-par">—</div><div class="ka-spark" data-draw="sp-par" aria-hidden="true"></div><div class="ka-sub" data-draw="d-par"></div></div>
   <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Estimación, no medición: los camiones no tienen sensor de combustible.</b> Se calcula como kilómetros ÷ rendimiento supuesto + horas de ralentí × litros por hora. Los supuestos se cambian en la pestaña Combustible. Abajo: cuánto cambió contra la misma cantidad de días justo antes del período elegido.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5s6 6.3 6 10.7a6 6 0 0 1-12 0c0-4.4 6-10.7 6-10.7z"/></svg>Combustible total (ESTIMADO)</div><div class="ka-num" data-draw="t-lit">—</div><div class="ka-spark" data-draw="sp-lit" aria-hidden="true"></div><div class="ka-sub" data-draw="d-lit"></div></div>
   <div class="ka-card"><button type="button" class="ka-q" aria-label="Qué significa" aria-expanded="false">?</button><div class="ka-pop" role="tooltip" hidden><b>Kilómetros recorridos ÷ litros estimados.</b> Como el rendimiento andando es un supuesto igual para todos, solo cambia según el tiempo en ralentí. Con las cargas reales de gasoil se puede calcular el rendimiento real.</div><div class="ka-muted"><svg class="ka-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5a8 8 0 1 1 16 0M12 16.5l4-5"/></svg>Rendimiento (ESTIMADO)</div><div class="ka-num" data-draw="t-kml">—</div><div class="ka-spark" data-draw="sp-kml" aria-hidden="true"></div><div class="ka-sub" data-draw="d-kml"></div></div>
 </section>
@@ -389,16 +388,11 @@ window.dash = (() => {
   </div>
 </section>
 
-<section class="ka-two" data-tab="camiones">
+<section data-tab="camiones">
   <div id="ka-rl">
     <h2>Ralentí en paradas de 10 min o más</h2>
     <p class="ka-help">Esperas con el motor prendido que podrían hacerse apagado. Horas por camión; en color, los que promedian 1 hora o más por día trabajado.</p>
     <div class="ka-chart" id="ka-rl-chart" data-source="por_camion" data-draw="rl-chart"></div>
-  </div>
-  <div id="ka-paradas">
-    <h2>Parado fuera de geocerca</h2>
-    <p class="ka-help">Horas detenido 10 min o más en lugares sin geocerca (talleres, casas, puntos sin identificar).</p>
-    <div class="ka-chart" id="ka-par-chart" data-source="por_camion" data-draw="par-chart"></div>
   </div>
 </section>
 
@@ -447,7 +441,7 @@ window.dash = (() => {
   <div class="ka-alfils" data-source="por_camion" data-draw="cam-alertas"></div>
   <div class="ka-scroll">
   <table id="ka-cam-tabla" data-source="por_camion" data-row-key="camion">
-    <thead><tr><th data-field="camion" data-sort="camion">Camión</th><th class="n" data-field="km" data-sort="km">Km</th><th class="n" data-field="horas_motor" data-sort="horas_motor">Horas de motor</th><th class="n" data-field="pct_ralenti" data-sort="pct_ralenti">% ralentí</th><th class="n" data-field="horas_ralenti_largo" data-sort="horas_ralenti_largo">Ralentí en paradas +10 min (h)</th><th class="n" data-field="horas_paradas_fuera" data-sort="horas_paradas_fuera">Parado fuera de geocerca (h)</th><th class="n" data-field="dias_trabajados" data-sort="dias_trabajados">Días trabajados</th><th class="n" data-field="dias_habiles_parado" data-sort="dias_habiles_parado">Días hábiles sin moverse</th><th class="n" data-field="litros_total" data-sort="litros_total">Litros (est.)</th><th class="n" data-field="km_por_litro" data-sort="km_por_litro">km/L (est.)</th><th class="n" data-field="vel_max" data-sort="vel_max">Vel. máx.</th><th>A revisar</th></tr></thead>
+    <thead><tr><th data-field="camion" data-sort="camion">Camión</th><th class="n" data-field="km" data-sort="km">Km</th><th class="n" data-field="horas_motor" data-sort="horas_motor">Horas de motor</th><th class="n" data-field="pct_ralenti" data-sort="pct_ralenti">% ralentí</th><th class="n" data-field="horas_ralenti_largo" data-sort="horas_ralenti_largo">Ralentí en paradas +10 min (h)</th><th class="n" data-field="dias_trabajados" data-sort="dias_trabajados">Días trabajados</th><th class="n" data-field="dias_habiles_parado" data-sort="dias_habiles_parado">Días hábiles sin moverse</th><th class="n" data-field="litros_total" data-sort="litros_total">Litros (est.)</th><th class="n" data-field="km_por_litro" data-sort="km_por_litro">km/L (est.)</th><th class="n" data-field="vel_max" data-sort="vel_max">Vel. máx.</th><th>A revisar</th></tr></thead>
     <tbody data-draw="cam-rows"></tbody>
   </table>
   </div>
@@ -471,7 +465,7 @@ window.dash = (() => {
 
 <details id="ka-notas">
   <summary>Qué significa cada dato</summary>
-  <p class="ka-muted" style="margin-top:var(--cds-gap-sm)"><b>Horas de motor:</b> tiempo con el motor en marcha (llave en contacto y batería cargando; ver abajo). <b>Ralentí:</b> motor encendido con el camión detenido en paradas de 3 minutos o más; las paradas más cortas (frenadas, semáforos, maniobras) se cuentan como tiempo andando. <b>Ralentí en paradas +10 min:</b> horas con el motor prendido durante las detenciones de 10 minutos o más. <b>Parado fuera de geocerca:</b> detenciones de 10 minutos o más fuera de las 11 geocercas cargadas. <b>Combustible:</b> los equipos no tienen sensor de combustible. Los litros son una estimación: kilómetros ÷ rendimiento supuesto (km por litro) + horas de ralentí × litros por hora. Los dos supuestos se cambian en la sección de combustible. Es solo una referencia. Un camión que no se movió en todo el período cuenta como inactivo.</p>
+  <p class="ka-muted" style="margin-top:var(--cds-gap-sm)"><b>Horas de motor:</b> tiempo con el motor en marcha (llave en contacto y batería cargando; ver abajo). <b>Ralentí:</b> motor encendido con el camión detenido en paradas de 3 minutos o más; las paradas más cortas (frenadas, semáforos, maniobras) se cuentan como tiempo andando. <b>Ralentí en paradas +10 min:</b> horas con el motor prendido durante las detenciones de 10 minutos o más. <b>Combustible:</b> los equipos no tienen sensor de combustible. Los litros son una estimación: kilómetros ÷ rendimiento supuesto (km por litro) + horas de ralentí × litros por hora. Los dos supuestos se cambian en la sección de combustible. Es solo una referencia. Un camión que no se movió en todo el período cuenta como inactivo.</p>
   <p class="ka-muted" style="margin:var(--cds-gap-sm) 0 4px"><b>Colores de "A revisar"</b> (tabla Detalle por camión):</p>
   <ul class="ka-alleg" data-draw="alertas-leyenda"></ul>
 </details>
@@ -831,8 +825,8 @@ const delta = (name, field, bueno, extra) => dash.draw(name, (el) => {
 });
 delta('d-km', 'km', null);
 delta('d-motor', 'horas_motor', null);
-delta('d-ral', 'horas_ralenti', 'baja', (a) => [window.kaMark('resumen', 'pct_ralenti', 'periodo=actual', a.pct_ralenti + '%'), document.createTextNode(' del motor')]);
-delta('d-rl', 'horas_ralenti_largo', 'baja');
+delta('d-ral', 'horas_ralenti', 'baja', (a) => [window.kaMark('resumen', 'pct_ralenti', 'periodo=actual', a.pct_ralenti + '%'), document.createTextNode(' del total de horas de motor')]);
+delta('d-rl', 'horas_ralenti_largo', 'baja', (a) => a.horas_ralenti ? [document.createTextNode(Math.round(a.horas_ralenti_largo / a.horas_ralenti * 100) + '% de todo el ralentí')] : []);
 delta('d-par', 'horas_paradas_fuera', 'baja');
 tile('t-kml', 'km_por_litro', (v) => '≈ ' + window.kaLoc.format(',.2f')(v) + ' km/L');
 delta('d-lit', 'litros_total', 'baja', (a) => [document.createTextNode('≈ ' + N(a.litros_estimados) + ' L en ralentí (' + a.pct_litros_ralenti + '%)')]);
@@ -1094,7 +1088,7 @@ dash.draw('cam-rows', (tb) => {
     const tdc = (txt, k) => { const c = td(tr, txt, 'n'), v = col(k); if (v) { c.style.color = v; c.style.fontWeight = '600'; } return c; };
     td(tr, N(d.km), 'n'); tdc(N(d.horas_motor), 'sin_motor');
     tdc(d.horas_motor ? d.pct_ralenti + '%' : '—', 'ral');
-    tdc(D(d.horas_ralenti_largo), 'quieto'); td(tr, N(d.horas_paradas_fuera), 'n');
+    tdc(D(d.horas_ralenti_largo), 'quieto');
     tdc(d.dias_trabajados, 'inactivo'); tdc(d.dias_habiles_parado, 'parado');
     td(tr, '≈ ' + N(d.litros_total), 'n'); td(tr, d.km_por_litro ? window.kaLoc.format(',.2f')(d.km_por_litro) : '—', 'n');
     tdc(d.vel_max + ' km/h', 'vel');
